@@ -1,0 +1,10 @@
+{
+  "license_key": "27",
+  "machine_id": "185188965891256",
+  "api_url": "https://demo.freshlook.hu/license-api/verify_license.php",
+  "cached_time": "2025-08-17T08:59:12.515902",
+  "status": "valid",
+  "server_response": {
+    "status": "valid"
+  }
+}

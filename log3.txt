@@ -1,0 +1,53 @@
+[INFO] Found 12 similar documents using graph search (top chunk per document, Neo4j 4.x, no APOC)
+[INFO] [GRAPH] Raw graph chunks: 12
+[INFO] [GRAPH] Retrieved 12 chunks from graph search
+[INFO] [RERANK] Deduplicated to 22 unique chunks with valid content
+[INFO] [RERANK] Top 5 chunk scores: [1.3666666666666667, 1.3555555555555556, 1.3555555555555556, 1.3555555555555556, 1.3555555555555556]
+[INFO] [CONTEXT] Building universal adaptive context for query: 'Write a 10 pages long medical post about every medical topic that are included in the medical documents'
+[INFO] [CONTEXT] Query header: 25 tokens
+[INFO] [CONTEXT] Processing chunk 'Acidosis-immune response-2004.pdf' - Content length: 802, Tokens: 194
+[INFO] [CONTEXT] Included chunk from 'Acidosis-immune response-2004.pdf' (194 tokens)
+[INFO] [CONTEXT] Processing chunk 'adenylyl cyclase-HCO3-2021.pdf' - Content length: 841, Tokens: 228
+[INFO] [CONTEXT] Included chunk from 'adenylyl cyclase-HCO3-2021.pdf' (228 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarb-mcrophages-2020.pdf' - Content length: 812, Tokens: 233
+[INFO] [CONTEXT] Included chunk from 'Bicarb-mcrophages-2020.pdf' (233 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarbonate in microbes-Virulence-2025.pdf' - Content length: 841, Tokens: 221
+[INFO] [CONTEXT] Included chunk from 'Bicarbonate in microbes-Virulence-2025.pdf' (221 tokens)
+[INFO] [CONTEXT] Processing chunk 'ISLP_website.pdf' - Content length: 829, Tokens: 176
+[INFO] [CONTEXT] Included chunk from 'ISLP_website.pdf' (176 tokens)
+[INFO] [CONTEXT] Processing chunk 'HCO3- transport in neutrophils-IJMS-2021.pdf' - Content length: 840, Tokens: 227
+[INFO] [CONTEXT] Included chunk from 'HCO3- transport in neutrophils-IJMS-2021.pdf' (227 tokens)
+[INFO] [CONTEXT] Processing chunk 'Sterile vs non-steril inflammation-2021.pdf' - Content length: 856, Tokens: 297
+[INFO] [CONTEXT] Included chunk from 'Sterile vs non-steril inflammation-2021.pdf' (297 tokens)
+[INFO] [CONTEXT] Processing chunk 'Automate the Boring Stuff with Python.pdf' - Content length: 819, Tokens: 185
+[INFO] [CONTEXT] Included chunk from 'Automate the Boring Stuff with Python.pdf' (185 tokens)
+[INFO] [CONTEXT] Processing chunk 'Loxon 2024 review - 2025 outlook_blogpost.pdf' - Content length: 825, Tokens: 161
+[INFO] [CONTEXT] Included chunk from 'Loxon 2024 review - 2025 outlook_blogpost.pdf' (161 tokens)
+[INFO] [CONTEXT] Processing chunk 'Portfolio AI 2024.pdf' - Content length: 743, Tokens: 383
+[INFO] [CONTEXT] Included chunk from 'Portfolio AI 2024.pdf' (383 tokens)
+[INFO] [CONTEXT] Processing chunk 'Acidosis-immune response-2004.pdf' - Content length: 508, Tokens: 159
+[INFO] [CONTEXT] Included chunk from 'Acidosis-immune response-2004.pdf' (159 tokens)
+[INFO] [CONTEXT] Processing chunk 'adenylyl cyclase-HCO3-2021.pdf' - Content length: 718, Tokens: 260
+[INFO] [CONTEXT] Included chunk from 'adenylyl cyclase-HCO3-2021.pdf' (260 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarbonate in microbes-Virulence-2025.pdf' - Content length: 228, Tokens: 72
+[INFO] [CONTEXT] Included chunk from 'Bicarbonate in microbes-Virulence-2025.pdf' (72 tokens)
+[INFO] [CONTEXT] Processing chunk 'Acidosis and immune cells-2018.pdf' - Content length: 779, Tokens: 271
+[INFO] [CONTEXT] Included chunk from 'Acidosis and immune cells-2018.pdf' (271 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarb-mcrophages-2020.pdf' - Content length: 711, Tokens: 223
+[INFO] [CONTEXT] Included chunk from 'Bicarb-mcrophages-2020.pdf' (223 tokens)
+[INFO] [CONTEXT] Processing chunk 'Loxon 2024 review - 2025 outlook_blogpost.pdf' - Content length: 803, Tokens: 157
+[INFO] [CONTEXT] Included chunk from 'Loxon 2024 review - 2025 outlook_blogpost.pdf' (157 tokens)
+[INFO] [CONTEXT] Processing chunk 'HCO3- transport in neutrophils-IJMS-2021.pdf' - Content length: 685, Tokens: 217
+[INFO] [CONTEXT] Included chunk from 'HCO3- transport in neutrophils-IJMS-2021.pdf' (217 tokens)
+[INFO] [CONTEXT] Processing chunk 'Sterile vs non-steril inflammation-2021.pdf' - Content length: 204, Tokens: 63
+[INFO] [CONTEXT] Included chunk from 'Sterile vs non-steril inflammation-2021.pdf' (63 tokens)
+[INFO] [CONTEXT] Processing chunk 'Automate the Boring Stuff with Python.pdf' - Content length: 632, Tokens: 177
+[INFO] [CONTEXT] Included chunk from 'Automate the Boring Stuff with Python.pdf' (177 tokens)
+[INFO] [CONTEXT] Processing chunk 'ISLP_website.pdf' - Content length: 742, Tokens: 294
+[INFO] [CONTEXT] Included chunk from 'ISLP_website.pdf' (294 tokens)
+[INFO] [CONTEXT] Processing chunk 'Portfolio AI 2024.pdf' - Content length: 490, Tokens: 243
+[INFO] [CONTEXT] Included chunk from 'Portfolio AI 2024.pdf' (243 tokens)
+[INFO] [CONTEXT] Processing chunk 'bartalos_jeno_kompaas_portfolio-181.pdf' - Content length: 806, Tokens: 306
+[INFO] [CONTEXT] Included chunk from 'bartalos_jeno_kompaas_portfolio-181.pdf' (306 tokens)
+[INFO] [CONTEXT] Universal pipeline: included 22 chunks (4772 tokens)
+[INFO] HTTP Request: POST https://loxon-mdyj5h2a-eastus2.cognitiveservices.azure.com/openai/deployments/gpt-4o-mini/chat/completions?api-version=2024-08-01-preview "HTTP/1.1 200 OK"

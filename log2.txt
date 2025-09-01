@@ -1,0 +1,1322 @@
+[INFO] Sending user message: Write a medical post about every medical topic tha...
+[INFO] Using RAG for response
+[INFO] Received notification from DBMS server: {severity: WARNING} {code: Neo.ClientNotification.Statement.FeatureDeprecationWarning} {category: } {title: This feature is deprecated and will be removed in future versions.} {description: A pattern expression should only be used in order to test the existence of a pattern. It should therefore only be used in contexts that evaluate to a boolean, e.g. inside the function exists() or in a WHERE-clause. All other uses are deprecated and should be replaced by a pattern comprehension.} {position: line: 4, column: 73, offset: 215} for query: "\n                    MATCH (d:Document)\n                    WHERE d.title IS NOT NULL AND d.title <> 'None' AND d.document_id <> 'placeholder'\n                    RETURN d.document_id as id, d.title as title, COUNT((d)-[:CONTAINS]->()) as chunks, \n                           d.priority as priority\n                    ORDER BY d.title\n                "
+[INFO] [RAG] Starting advanced retrieval for query: Write a medical post about every medical topic that are in the medical/research documents
+[INFO] [RAG] Total documents: 12, Available tokens: 17000
+[INFO] [RAG] Detected long-form query (outline/section mode)
+[INFO] Received notification from DBMS server: {severity: WARNING} {code: Neo.ClientNotification.Statement.FeatureDeprecationWarning} {category: } {title: This feature is deprecated and will be removed in future versions.} {description: A pattern expression should only be used in order to test the existence of a pattern. It should therefore only be used in contexts that evaluate to a boolean, e.g. inside the function exists() or in a WHERE-clause. All other uses are deprecated and should be replaced by a pattern comprehension.} {position: line: 4, column: 73, offset: 215} for query: "\n                    MATCH (d:Document)\n                    WHERE d.title IS NOT NULL AND d.title <> 'None' AND d.document_id <> 'placeholder'\n                    RETURN d.document_id as id, d.title as title, COUNT((d)-[:CONTAINS]->()) as chunks, \n                           d.priority as priority\n                    ORDER BY d.title\n                "
+[INFO] [CONTEXT] Query analysis - Summary request: False, Specific query: True
+[INFO] [CONTEXT] Query: 'Write a medical post about every medical topic that are in the medical/research documents' -> Lower: 'write a medical post about every medical topic that are in the medical/research documents'
+[INFO] [CONTEXT] Detected specific query - prioritizing high-relevance chunks
+[INFO] [CONTEXT] Processing chunk 'Summary' - Content length: 67, Tokens: 15
+[INFO] [CONTEXT] Included high-relevance chunk from 'Summary' (15 tokens)
+[INFO] [CONTEXT] Processing chunk 'Summary' - Content length: 66, Tokens: 15
+[INFO] [CONTEXT] Included high-relevance chunk from 'Summary' (15 tokens)
+[INFO] [CONTEXT] Processing chunk 'Summary' - Content length: 74, Tokens: 15
+[INFO] [CONTEXT] Included high-relevance chunk from 'Summary' (15 tokens)
+[INFO] [CONTEXT] Processing chunk 'Summary' - Content length: 59, Tokens: 17
+[INFO] [CONTEXT] Included high-relevance chunk from 'Summary' (17 tokens)
+[INFO] [CONTEXT] Processing chunk 'Summary' - Content length: 75, Tokens: 18
+[INFO] [CONTEXT] Included high-relevance chunk from 'Summary' (18 tokens)
+[INFO] [CONTEXT] Processing chunk 'Summary' - Content length: 77, Tokens: 22
+[INFO] [CONTEXT] Included high-relevance chunk from 'Summary' (22 tokens)
+[INFO] [CONTEXT] Processing chunk 'Summary' - Content length: 49, Tokens: 11
+[INFO] [CONTEXT] Included high-relevance chunk from 'Summary' (11 tokens)
+[INFO] [CONTEXT] Processing chunk 'Summary' - Content length: 78, Tokens: 21
+[INFO] [CONTEXT] Included high-relevance chunk from 'Summary' (21 tokens)
+[INFO] [CONTEXT] Processing chunk 'Summary' - Content length: 54, Tokens: 12
+[INFO] [CONTEXT] Included high-relevance chunk from 'Summary' (12 tokens)
+[INFO] [CONTEXT] Processing chunk 'Summary' - Content length: 76, Tokens: 18
+[INFO] [CONTEXT] Included high-relevance chunk from 'Summary' (18 tokens)
+[INFO] [CONTEXT] Processing chunk 'Summary' - Content length: 63, Tokens: 19
+[INFO] [CONTEXT] Included high-relevance chunk from 'Summary' (19 tokens)
+[INFO] [CONTEXT] Processing chunk 'Summary' - Content length: 72, Tokens: 19
+[INFO] [CONTEXT] Included high-relevance chunk from 'Summary' (19 tokens)
+[INFO] [CONTEXT] Specific query: included 12 high-relevance chunks (202 tokens)
+[INFO] HTTP Request: POST https://api.openai.com/v1/embeddings "HTTP/1.1 200 OK"
+[INFO] [VECTOR] Raw vector chunks: 12
+[INFO] [VECTOR] Retrieved 12 chunks from vector search
+[INFO] Found 12 similar documents using graph search
+[INFO] [GRAPH] Raw graph chunks: 12
+[INFO] [GRAPH] Retrieved 12 chunks from graph search
+[INFO] [RERANK] Deduplicated to 12 unique chunks with valid content
+[INFO] [RERANK] Top 5 chunk scores: [0.7142410351573167, 0.6938236599106576, 0.654508557263642, 0.6476077801962017, 0.6276868809360938]
+[INFO] [CONTEXT] Query analysis - Summary request: False, Specific query: True
+[INFO] [CONTEXT] Query: 'Write a medical post about every medical topic that are in the medical/research documents' -> Lower: 'write a medical post about every medical topic that are in the medical/research documents'
+[INFO] [CONTEXT] Detected specific query - prioritizing high-relevance chunks
+[INFO] [CONTEXT] Processing chunk 'adenylyl cyclase-HCO3-2021.pdf' - Content length: 1410, Tokens: 434
+[INFO] [CONTEXT] Included high-relevance chunk from 'adenylyl cyclase-HCO3-2021.pdf' (434 tokens)
+[INFO] [CONTEXT] Processing chunk 'Acidosis-immune response-2004.pdf' - Content length: 1546, Tokens: 340
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis-immune response-2004.pdf' (340 tokens)
+[INFO] [CONTEXT] Processing chunk 'Acidosis and immune cells-2018.pdf' - Content length: 1418, Tokens: 343
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis and immune cells-2018.pdf' (343 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarbonate in microbes-Virulence-2025.pdf' - Content length: 1461, Tokens: 412
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarbonate in microbes-Virulence-2025.pdf' (412 tokens)
+[INFO] [CONTEXT] Processing chunk 'Loxon 2024 review - 2025 outlook_blogpost.pdf' - Content length: 1540, Tokens: 294
+[INFO] [CONTEXT] Included high-relevance chunk from 'Loxon 2024 review - 2025 outlook_blogpost.pdf' (294 tokens)
+[INFO] [CONTEXT] Processing chunk 'HCO3- transport in neutrophils-IJMS-2021.pdf' - Content length: 1275, Tokens: 348
+[INFO] [CONTEXT] Included high-relevance chunk from 'HCO3- transport in neutrophils-IJMS-2021.pdf' (348 tokens)
+[INFO] [CONTEXT] Processing chunk 'Sterile vs non-steril inflammation-2021.pdf' - Content length: 1025, Tokens: 280
+[INFO] [CONTEXT] Included high-relevance chunk from 'Sterile vs non-steril inflammation-2021.pdf' (280 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarb-mcrophages-2020.pdf' - Content length: 1547, Tokens: 439
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarb-mcrophages-2020.pdf' (439 tokens)
+[INFO] [CONTEXT] Processing chunk 'ISLP_website.pdf' - Content length: 1413, Tokens: 399
+[INFO] [CONTEXT] Included high-relevance chunk from 'ISLP_website.pdf' (399 tokens)
+[INFO] [CONTEXT] Processing chunk 'Automate the Boring Stuff with Python.pdf' - Content length: 1526, Tokens: 384
+[INFO] [CONTEXT] Included high-relevance chunk from 'Automate the Boring Stuff with Python.pdf' (384 tokens)
+[INFO] [CONTEXT] Processing chunk 'Portfolio AI 2024.pdf' - Content length: 1468, Tokens: 718
+[INFO] [CONTEXT] Included high-relevance chunk from 'Portfolio AI 2024.pdf' (718 tokens)
+[INFO] [CONTEXT] Processing chunk 'bartalos_jeno_kompaas_portfolio-181.pdf' - Content length: 1149, Tokens: 428
+[INFO] [CONTEXT] Included high-relevance chunk from 'bartalos_jeno_kompaas_portfolio-181.pdf' (428 tokens)
+[INFO] [CONTEXT] Specific query: included 12 high-relevance chunks (4819 tokens)
+[INFO] [RAG] Built outline context from 12 reranked chunks
+[INFO] HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[INFO] [RAG] Outline sections: ['Introduction  ', '1 Overview of Medical Acidosis  ', '2 Importance of Bicarbonate in Biological Systems  ', '3 Role of Immune Response in Health and Disease  ', 'Acidosis and Immune Cells  ', '1 Definition of Acidosis  ', '2 Effects of Extracellular Acidosis on Immune Function  ', '3 Acidosis in Inflammatory Diseases and Tumors  ', 'Bicarbonate and Immune Response  ', '1 Bicarbonate as a Regulator of pH  ', '2 Mechanisms of Bicarbonate Transport in Immune Cells  ', '3 Influence of Bicarbonate on Macrophage Activation  ', 'Bicarbonate in Microbial Physiology  ', '1 Role of Bicarbonate in Microbial Pathogenesis  ', '2 Antimicrobial Properties of Bicarbonate  ', '3 Bicarbonate and Antibiotic Susceptibility  ', 'Cellular Signaling Pathways Involving Bicarbonate  ', '1 Soluble Adenylyl Cyclase and Bicarbonate Sensing  ', '2 cAMP Pathways in Immune Function  ', '3 Interaction with Other Signaling Molecules  ', 'Implications of Acidosis in Critical Illness  ', '1 Acidosis and Multiple Organ Failure  ', '2 Systemic Inflammation and Organ Injury  ', '3 Therapeutic Approaches to Manage Acidosis  ', 'Sterile vs. Non-Sterile Inflammation  ', '1 Definitions and Differences  ', '2 Implications for Reproductive Health  ', '3 Inflammatory Response in Non-Infectious Conditions  ', 'Conclusion  ', '1 Summary of Key Points  ', '2 Future Directions in Research on Acidosis and Immune Response  ', '3 Importance of Bicarbonate in Medical Applications  ']
+[INFO] [RAG] Generating section: Introduction
+[INFO] HTTP Request: POST https://api.openai.com/v1/embeddings "HTTP/1.1 200 OK"
+[INFO] [VECTOR] Raw vector chunks: 12
+[INFO] [VECTOR] Retrieved 12 chunks from vector search
+[INFO] Found 12 similar documents using graph search
+[INFO] [GRAPH] Raw graph chunks: 12
+[INFO] [GRAPH] Retrieved 12 chunks from graph search
+[INFO] [RERANK] Deduplicated to 12 unique chunks with valid content
+[INFO] [RERANK] Top 5 chunk scores: [0.7384631331362403, 0.6095478989148407, 0.5984979509463801, 0.5906358035565367, 0.5722676136099312]
+[INFO] [CONTEXT] Query analysis - Summary request: False, Specific query: False
+[INFO] [CONTEXT] Query: 'Introduction  ' -> Lower: 'introduction  '
+[INFO] [CONTEXT] Detected general query - using diverse sampling
+[INFO] [CONTEXT] Processing chunk 'Acidosis-immune response-2004.pdf' - Content length: 1546, Tokens: 340
+[INFO] [CONTEXT] Included diverse chunk from 'Acidosis-immune response-2004.pdf' (340 tokens)
+[INFO] [CONTEXT] Processing chunk 'Loxon 2024 review - 2025 outlook_blogpost.pdf' - Content length: 1540, Tokens: 294
+[INFO] [CONTEXT] Included diverse chunk from 'Loxon 2024 review - 2025 outlook_blogpost.pdf' (294 tokens)
+[INFO] [CONTEXT] Processing chunk 'adenylyl cyclase-HCO3-2021.pdf' - Content length: 1410, Tokens: 434
+[INFO] [CONTEXT] Included diverse chunk from 'adenylyl cyclase-HCO3-2021.pdf' (434 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarbonate in microbes-Virulence-2025.pdf' - Content length: 1461, Tokens: 412
+[INFO] [CONTEXT] Included diverse chunk from 'Bicarbonate in microbes-Virulence-2025.pdf' (412 tokens)
+[INFO] [CONTEXT] Processing chunk 'ISLP_website.pdf' - Content length: 1413, Tokens: 399
+[INFO] [CONTEXT] Included diverse chunk from 'ISLP_website.pdf' (399 tokens)
+[INFO] [CONTEXT] Processing chunk 'Automate the Boring Stuff with Python.pdf' - Content length: 1526, Tokens: 384
+[INFO] [CONTEXT] Included diverse chunk from 'Automate the Boring Stuff with Python.pdf' (384 tokens)
+[INFO] [CONTEXT] Processing chunk 'HCO3- transport in neutrophils-IJMS-2021.pdf' - Content length: 1275, Tokens: 348
+[INFO] [CONTEXT] Included diverse chunk from 'HCO3- transport in neutrophils-IJMS-2021.pdf' (348 tokens)
+[INFO] [CONTEXT] Processing chunk 'Sterile vs non-steril inflammation-2021.pdf' - Content length: 1025, Tokens: 280
+[INFO] [CONTEXT] Included diverse chunk from 'Sterile vs non-steril inflammation-2021.pdf' (280 tokens)
+[INFO] [CONTEXT] Processing chunk 'Acidosis and immune cells-2018.pdf' - Content length: 1418, Tokens: 343
+[INFO] [CONTEXT] Included diverse chunk from 'Acidosis and immune cells-2018.pdf' (343 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarb-mcrophages-2020.pdf' - Content length: 1547, Tokens: 439
+[INFO] [CONTEXT] Included diverse chunk from 'Bicarb-mcrophages-2020.pdf' (439 tokens)
+[INFO] [CONTEXT] Processing chunk 'Portfolio AI 2024.pdf' - Content length: 1468, Tokens: 718
+[INFO] [CONTEXT] Included diverse chunk from 'Portfolio AI 2024.pdf' (718 tokens)
+[INFO] [CONTEXT] Processing chunk 'bartalos_jeno_kompaas_portfolio-181.pdf' - Content length: 1149, Tokens: 428
+[INFO] [CONTEXT] Included diverse chunk from 'bartalos_jeno_kompaas_portfolio-181.pdf' (428 tokens)
+[INFO] [CONTEXT] General query: included 12 diverse chunks (4819 tokens)
+[INFO] [RAG] Section 'Introduction  ' context from 12 reranked chunks
+[INFO] HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[INFO] [RAG] Generating section: 1 Overview of Medical Acidosis
+[INFO] HTTP Request: POST https://api.openai.com/v1/embeddings "HTTP/1.1 200 OK"
+[INFO] [VECTOR] Raw vector chunks: 12
+[INFO] [VECTOR] Retrieved 12 chunks from vector search
+[INFO] Found 12 similar documents using graph search
+[INFO] [GRAPH] Raw graph chunks: 12
+[INFO] [GRAPH] Retrieved 12 chunks from graph search
+[INFO] [RERANK] Deduplicated to 12 unique chunks with valid content
+[INFO] [RERANK] Top 5 chunk scores: [0.9206720533594421, 0.8362376613483307, 0.7603739235529589, 0.7434872613644155, 0.6670440493220207]
+[INFO] [CONTEXT] Query analysis - Summary request: True, Specific query: False
+[INFO] [CONTEXT] Query: '1 Overview of Medical Acidosis  ' -> Lower: '1 overview of medical acidosis  '
+[INFO] [CONTEXT] Detected summary request - using document summary strategy
+[INFO] [CONTEXT] Processing summary for 'Bicarb-mcrophages-2020.pdf' - Tokens: 163
+[INFO] [CONTEXT] Included summary for 'Bicarb-mcrophages-2020.pdf' (163 tokens)
+[INFO] [CONTEXT] Processing summary for 'Acidosis-immune response-2004.pdf' - Tokens: 161
+[INFO] [CONTEXT] Included summary for 'Acidosis-immune response-2004.pdf' (161 tokens)
+[INFO] [CONTEXT] Processing summary for 'Loxon 2024 review - 2025 outlook_blogpost.pdf' - Tokens: 131
+[INFO] [CONTEXT] Included summary for 'Loxon 2024 review - 2025 outlook_blogpost.pdf' (131 tokens)
+[INFO] [CONTEXT] Processing summary for 'Automate the Boring Stuff with Python.pdf' - Tokens: 170
+[INFO] [CONTEXT] Included summary for 'Automate the Boring Stuff with Python.pdf' (170 tokens)
+[INFO] [CONTEXT] Processing summary for 'Portfolio AI 2024.pdf' - Tokens: 252
+[INFO] [CONTEXT] Included summary for 'Portfolio AI 2024.pdf' (252 tokens)
+[INFO] [CONTEXT] Processing summary for 'Bicarbonate in microbes-Virulence-2025.pdf' - Tokens: 174
+[INFO] [CONTEXT] Included summary for 'Bicarbonate in microbes-Virulence-2025.pdf' (174 tokens)
+[INFO] [CONTEXT] Processing summary for 'Acidosis and immune cells-2018.pdf' - Tokens: 150
+[INFO] [CONTEXT] Included summary for 'Acidosis and immune cells-2018.pdf' (150 tokens)
+[INFO] [CONTEXT] Processing summary for 'ISLP_website.pdf' - Tokens: 212
+[INFO] [CONTEXT] Included summary for 'ISLP_website.pdf' (212 tokens)
+[INFO] [CONTEXT] Processing summary for 'adenylyl cyclase-HCO3-2021.pdf' - Tokens: 171
+[INFO] [CONTEXT] Included summary for 'adenylyl cyclase-HCO3-2021.pdf' (171 tokens)
+[INFO] [CONTEXT] Processing summary for 'HCO3- transport in neutrophils-IJMS-2021.pdf' - Tokens: 156
+[INFO] [CONTEXT] Included summary for 'HCO3- transport in neutrophils-IJMS-2021.pdf' (156 tokens)
+[INFO] [CONTEXT] Processing summary for 'bartalos_jeno_kompaas_portfolio-181.pdf' - Tokens: 194
+[INFO] [CONTEXT] Included summary for 'bartalos_jeno_kompaas_portfolio-181.pdf' (194 tokens)
+[INFO] [CONTEXT] Processing summary for 'Sterile vs non-steril inflammation-2021.pdf' - Tokens: 147
+[INFO] [CONTEXT] Included summary for 'Sterile vs non-steril inflammation-2021.pdf' (147 tokens)
+[INFO] [CONTEXT] Summary request: included 12 document summaries (2081 tokens)
+[INFO] [RAG] Section '1 Overview of Medical Acidosis  ' context from 12 reranked chunks
+[INFO] HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[INFO] [RAG] Generating section: 2 Importance of Bicarbonate in Biological Systems
+[INFO] HTTP Request: POST https://api.openai.com/v1/embeddings "HTTP/1.1 200 OK"
+[INFO] [VECTOR] Raw vector chunks: 12
+[INFO] [VECTOR] Retrieved 12 chunks from vector search
+[INFO] Found 12 similar documents using graph search
+[INFO] [GRAPH] Raw graph chunks: 12
+[INFO] [GRAPH] Retrieved 12 chunks from graph search
+[INFO] [RERANK] Deduplicated to 12 unique chunks with valid content
+[INFO] [RERANK] Top 5 chunk scores: [0.8764722883460055, 0.8674115036508814, 0.8279543555646699, 0.8235847629689399, 0.7538558738665821]
+[INFO] [CONTEXT] Query analysis - Summary request: False, Specific query: True
+[INFO] [CONTEXT] Query: '2 Importance of Bicarbonate in Biological Systems  ' -> Lower: '2 importance of bicarbonate in biological systems  '
+[INFO] [CONTEXT] Detected specific query - prioritizing high-relevance chunks
+[INFO] [CONTEXT] Processing chunk 'Acidosis and immune cells-2018.pdf' - Content length: 1418, Tokens: 343
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis and immune cells-2018.pdf' (343 tokens)
+[INFO] [CONTEXT] Processing chunk 'HCO3- transport in neutrophils-IJMS-2021.pdf' - Content length: 1275, Tokens: 348
+[INFO] [CONTEXT] Included high-relevance chunk from 'HCO3- transport in neutrophils-IJMS-2021.pdf' (348 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarb-mcrophages-2020.pdf' - Content length: 1547, Tokens: 439
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarb-mcrophages-2020.pdf' (439 tokens)
+[INFO] [CONTEXT] Processing chunk 'adenylyl cyclase-HCO3-2021.pdf' - Content length: 1410, Tokens: 434
+[INFO] [CONTEXT] Included high-relevance chunk from 'adenylyl cyclase-HCO3-2021.pdf' (434 tokens)
+[INFO] [CONTEXT] Processing chunk 'Acidosis-immune response-2004.pdf' - Content length: 1546, Tokens: 340
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis-immune response-2004.pdf' (340 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarbonate in microbes-Virulence-2025.pdf' - Content length: 1461, Tokens: 412
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarbonate in microbes-Virulence-2025.pdf' (412 tokens)
+[INFO] [CONTEXT] Processing chunk 'Loxon 2024 review - 2025 outlook_blogpost.pdf' - Content length: 1540, Tokens: 294
+[INFO] [CONTEXT] Included high-relevance chunk from 'Loxon 2024 review - 2025 outlook_blogpost.pdf' (294 tokens)
+[INFO] [CONTEXT] Processing chunk 'Sterile vs non-steril inflammation-2021.pdf' - Content length: 1025, Tokens: 280
+[INFO] [CONTEXT] Included high-relevance chunk from 'Sterile vs non-steril inflammation-2021.pdf' (280 tokens)
+[INFO] [CONTEXT] Processing chunk 'Automate the Boring Stuff with Python.pdf' - Content length: 1526, Tokens: 384
+[INFO] [CONTEXT] Included high-relevance chunk from 'Automate the Boring Stuff with Python.pdf' (384 tokens)
+[INFO] [CONTEXT] Processing chunk 'bartalos_jeno_kompaas_portfolio-181.pdf' - Content length: 1149, Tokens: 428
+[INFO] [CONTEXT] Included high-relevance chunk from 'bartalos_jeno_kompaas_portfolio-181.pdf' (428 tokens)
+[INFO] [CONTEXT] Processing chunk 'ISLP_website.pdf' - Content length: 1413, Tokens: 399
+[INFO] [CONTEXT] Included high-relevance chunk from 'ISLP_website.pdf' (399 tokens)
+[INFO] [CONTEXT] Processing chunk 'Portfolio AI 2024.pdf' - Content length: 1468, Tokens: 718
+[INFO] [CONTEXT] Included high-relevance chunk from 'Portfolio AI 2024.pdf' (718 tokens)
+[INFO] [CONTEXT] Specific query: included 12 high-relevance chunks (4819 tokens)
+[INFO] [RAG] Section '2 Importance of Bicarbonate in Biological Systems  ' context from 12 reranked chunks
+[INFO] HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[INFO] [RAG] Generating section: 3 Role of Immune Response in Health and Disease
+[INFO] HTTP Request: POST https://api.openai.com/v1/embeddings "HTTP/1.1 200 OK"
+[INFO] [VECTOR] Raw vector chunks: 12
+[INFO] [VECTOR] Retrieved 12 chunks from vector search
+[INFO] Found 12 similar documents using graph search
+[INFO] [GRAPH] Raw graph chunks: 12
+[INFO] [GRAPH] Retrieved 12 chunks from graph search
+[INFO] [RERANK] Deduplicated to 12 unique chunks with valid content
+[INFO] [RERANK] Top 5 chunk scores: [0.8583551220754805, 0.8220867607152968, 0.8217775860717035, 0.8060709324384777, 0.7619601144474469]
+[INFO] [CONTEXT] Query analysis - Summary request: False, Specific query: True
+[INFO] [CONTEXT] Query: '3 Role of Immune Response in Health and Disease  ' -> Lower: '3 role of immune response in health and disease  '
+[INFO] [CONTEXT] Detected specific query - prioritizing high-relevance chunks
+[INFO] [CONTEXT] Processing chunk 'Acidosis-immune response-2004.pdf' - Content length: 1546, Tokens: 340
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis-immune response-2004.pdf' (340 tokens)
+[INFO] [CONTEXT] Processing chunk 'Sterile vs non-steril inflammation-2021.pdf' - Content length: 1025, Tokens: 280
+[INFO] [CONTEXT] Included high-relevance chunk from 'Sterile vs non-steril inflammation-2021.pdf' (280 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarb-mcrophages-2020.pdf' - Content length: 1547, Tokens: 439
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarb-mcrophages-2020.pdf' (439 tokens)
+[INFO] [CONTEXT] Processing chunk 'Acidosis and immune cells-2018.pdf' - Content length: 1418, Tokens: 343
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis and immune cells-2018.pdf' (343 tokens)
+[INFO] [CONTEXT] Processing chunk 'adenylyl cyclase-HCO3-2021.pdf' - Content length: 1410, Tokens: 434
+[INFO] [CONTEXT] Included high-relevance chunk from 'adenylyl cyclase-HCO3-2021.pdf' (434 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarbonate in microbes-Virulence-2025.pdf' - Content length: 1461, Tokens: 412
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarbonate in microbes-Virulence-2025.pdf' (412 tokens)
+[INFO] [CONTEXT] Processing chunk 'HCO3- transport in neutrophils-IJMS-2021.pdf' - Content length: 1275, Tokens: 348
+[INFO] [CONTEXT] Included high-relevance chunk from 'HCO3- transport in neutrophils-IJMS-2021.pdf' (348 tokens)
+[INFO] [CONTEXT] Processing chunk 'Loxon 2024 review - 2025 outlook_blogpost.pdf' - Content length: 1540, Tokens: 294
+[INFO] [CONTEXT] Included high-relevance chunk from 'Loxon 2024 review - 2025 outlook_blogpost.pdf' (294 tokens)
+[INFO] [CONTEXT] Processing chunk 'Automate the Boring Stuff with Python.pdf' - Content length: 1526, Tokens: 384
+[INFO] [CONTEXT] Included high-relevance chunk from 'Automate the Boring Stuff with Python.pdf' (384 tokens)
+[INFO] [CONTEXT] Processing chunk 'ISLP_website.pdf' - Content length: 1413, Tokens: 399
+[INFO] [CONTEXT] Included high-relevance chunk from 'ISLP_website.pdf' (399 tokens)
+[INFO] [CONTEXT] Processing chunk 'bartalos_jeno_kompaas_portfolio-181.pdf' - Content length: 1149, Tokens: 428
+[INFO] [CONTEXT] Included high-relevance chunk from 'bartalos_jeno_kompaas_portfolio-181.pdf' (428 tokens)
+[INFO] [CONTEXT] Processing chunk 'Portfolio AI 2024.pdf' - Content length: 1468, Tokens: 718
+[INFO] [CONTEXT] Included high-relevance chunk from 'Portfolio AI 2024.pdf' (718 tokens)
+[INFO] [CONTEXT] Specific query: included 12 high-relevance chunks (4819 tokens)
+[INFO] [RAG] Section '3 Role of Immune Response in Health and Disease  ' context from 12 reranked chunks
+[INFO] HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[INFO] [RAG] Generating section: Acidosis and Immune Cells
+[INFO] HTTP Request: POST https://api.openai.com/v1/embeddings "HTTP/1.1 200 OK"
+[INFO] [VECTOR] Raw vector chunks: 12
+[INFO] [VECTOR] Retrieved 12 chunks from vector search
+[INFO] Found 12 similar documents using graph search
+[INFO] [GRAPH] Raw graph chunks: 12
+[INFO] [GRAPH] Retrieved 12 chunks from graph search
+[INFO] [RERANK] Deduplicated to 12 unique chunks with valid content
+[INFO] [RERANK] Top 5 chunk scores: [1.0788870385861817, 0.9768439952660448, 0.8742012933675825, 0.8257362467455054, 0.8220108490097903]
+[INFO] [CONTEXT] Query analysis - Summary request: False, Specific query: True
+[INFO] [CONTEXT] Query: 'Acidosis and Immune Cells  ' -> Lower: 'acidosis and immune cells  '
+[INFO] [CONTEXT] Detected specific query - prioritizing high-relevance chunks
+[INFO] [CONTEXT] Processing chunk 'Acidosis and immune cells-2018.pdf' - Content length: 1418, Tokens: 343
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis and immune cells-2018.pdf' (343 tokens)
+[INFO] [CONTEXT] Processing chunk 'Acidosis-immune response-2004.pdf' - Content length: 1546, Tokens: 340
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis-immune response-2004.pdf' (340 tokens)
+[INFO] [CONTEXT] Processing chunk 'HCO3- transport in neutrophils-IJMS-2021.pdf' - Content length: 1275, Tokens: 348
+[INFO] [CONTEXT] Included high-relevance chunk from 'HCO3- transport in neutrophils-IJMS-2021.pdf' (348 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarb-mcrophages-2020.pdf' - Content length: 1547, Tokens: 439
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarb-mcrophages-2020.pdf' (439 tokens)
+[INFO] [CONTEXT] Processing chunk 'adenylyl cyclase-HCO3-2021.pdf' - Content length: 1410, Tokens: 434
+[INFO] [CONTEXT] Included high-relevance chunk from 'adenylyl cyclase-HCO3-2021.pdf' (434 tokens)
+[INFO] [CONTEXT] Processing chunk 'Sterile vs non-steril inflammation-2021.pdf' - Content length: 1025, Tokens: 280
+[INFO] [CONTEXT] Included high-relevance chunk from 'Sterile vs non-steril inflammation-2021.pdf' (280 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarbonate in microbes-Virulence-2025.pdf' - Content length: 1461, Tokens: 412
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarbonate in microbes-Virulence-2025.pdf' (412 tokens)
+[INFO] [CONTEXT] Processing chunk 'Loxon 2024 review - 2025 outlook_blogpost.pdf' - Content length: 1540, Tokens: 294
+[INFO] [CONTEXT] Included high-relevance chunk from 'Loxon 2024 review - 2025 outlook_blogpost.pdf' (294 tokens)
+[INFO] [CONTEXT] Processing chunk 'Automate the Boring Stuff with Python.pdf' - Content length: 1526, Tokens: 384
+[INFO] [CONTEXT] Included high-relevance chunk from 'Automate the Boring Stuff with Python.pdf' (384 tokens)
+[INFO] [CONTEXT] Processing chunk 'ISLP_website.pdf' - Content length: 1413, Tokens: 399
+[INFO] [CONTEXT] Included high-relevance chunk from 'ISLP_website.pdf' (399 tokens)
+[INFO] [CONTEXT] Processing chunk 'Portfolio AI 2024.pdf' - Content length: 1468, Tokens: 718
+[INFO] [CONTEXT] Included high-relevance chunk from 'Portfolio AI 2024.pdf' (718 tokens)
+[INFO] [CONTEXT] Processing chunk 'bartalos_jeno_kompaas_portfolio-181.pdf' - Content length: 1149, Tokens: 428
+[INFO] [CONTEXT] Included high-relevance chunk from 'bartalos_jeno_kompaas_portfolio-181.pdf' (428 tokens)
+[INFO] [CONTEXT] Specific query: included 12 high-relevance chunks (4819 tokens)
+[INFO] [RAG] Section 'Acidosis and Immune Cells  ' context from 12 reranked chunks
+[INFO] HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[INFO] [RAG] Generating section: 1 Definition of Acidosis
+[INFO] HTTP Request: POST https://api.openai.com/v1/embeddings "HTTP/1.1 200 OK"
+[INFO] [VECTOR] Raw vector chunks: 12
+[INFO] [VECTOR] Retrieved 12 chunks from vector search
+[INFO] Found 12 similar documents using graph search
+[INFO] [GRAPH] Raw graph chunks: 12
+[INFO] [GRAPH] Retrieved 12 chunks from graph search
+[INFO] [RERANK] Deduplicated to 12 unique chunks with valid content
+[INFO] [RERANK] Top 5 chunk scores: [0.8786275648153181, 0.8555116855756308, 0.7171154625324815, 0.7040774371628834, 0.6508487807456299]
+[INFO] [CONTEXT] Query analysis - Summary request: False, Specific query: True
+[INFO] [CONTEXT] Query: '1 Definition of Acidosis  ' -> Lower: '1 definition of acidosis  '
+[INFO] [CONTEXT] Detected specific query - prioritizing high-relevance chunks
+[INFO] [CONTEXT] Processing chunk 'Acidosis and immune cells-2018.pdf' - Content length: 1418, Tokens: 343
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis and immune cells-2018.pdf' (343 tokens)
+[INFO] [CONTEXT] Processing chunk 'HCO3- transport in neutrophils-IJMS-2021.pdf' - Content length: 1275, Tokens: 348
+[INFO] [CONTEXT] Included high-relevance chunk from 'HCO3- transport in neutrophils-IJMS-2021.pdf' (348 tokens)
+[INFO] [CONTEXT] Processing chunk 'Acidosis-immune response-2004.pdf' - Content length: 1546, Tokens: 340
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis-immune response-2004.pdf' (340 tokens)
+[INFO] [CONTEXT] Processing chunk 'adenylyl cyclase-HCO3-2021.pdf' - Content length: 1410, Tokens: 434
+[INFO] [CONTEXT] Included high-relevance chunk from 'adenylyl cyclase-HCO3-2021.pdf' (434 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarb-mcrophages-2020.pdf' - Content length: 1547, Tokens: 439
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarb-mcrophages-2020.pdf' (439 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarbonate in microbes-Virulence-2025.pdf' - Content length: 1461, Tokens: 412
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarbonate in microbes-Virulence-2025.pdf' (412 tokens)
+[INFO] [CONTEXT] Processing chunk 'Sterile vs non-steril inflammation-2021.pdf' - Content length: 1025, Tokens: 280
+[INFO] [CONTEXT] Included high-relevance chunk from 'Sterile vs non-steril inflammation-2021.pdf' (280 tokens)
+[INFO] [CONTEXT] Processing chunk 'ISLP_website.pdf' - Content length: 1413, Tokens: 399
+[INFO] [CONTEXT] Included high-relevance chunk from 'ISLP_website.pdf' (399 tokens)
+[INFO] [CONTEXT] Processing chunk 'Loxon 2024 review - 2025 outlook_blogpost.pdf' - Content length: 1540, Tokens: 294
+[INFO] [CONTEXT] Included high-relevance chunk from 'Loxon 2024 review - 2025 outlook_blogpost.pdf' (294 tokens)
+[INFO] [CONTEXT] Processing chunk 'Automate the Boring Stuff with Python.pdf' - Content length: 1526, Tokens: 384
+[INFO] [CONTEXT] Included high-relevance chunk from 'Automate the Boring Stuff with Python.pdf' (384 tokens)
+[INFO] [CONTEXT] Processing chunk 'bartalos_jeno_kompaas_portfolio-181.pdf' - Content length: 1149, Tokens: 428
+[INFO] [CONTEXT] Included high-relevance chunk from 'bartalos_jeno_kompaas_portfolio-181.pdf' (428 tokens)
+[INFO] [CONTEXT] Processing chunk 'Portfolio AI 2024.pdf' - Content length: 1468, Tokens: 718
+[INFO] [CONTEXT] Included high-relevance chunk from 'Portfolio AI 2024.pdf' (718 tokens)
+[INFO] [CONTEXT] Specific query: included 12 high-relevance chunks (4819 tokens)
+[INFO] [RAG] Section '1 Definition of Acidosis  ' context from 12 reranked chunks
+[INFO] HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[INFO] [RAG] Generating section: 2 Effects of Extracellular Acidosis on Immune Function
+[INFO] HTTP Request: POST https://api.openai.com/v1/embeddings "HTTP/1.1 200 OK"
+[INFO] [VECTOR] Raw vector chunks: 12
+[INFO] [VECTOR] Retrieved 12 chunks from vector search
+[INFO] Found 12 similar documents using graph search
+[INFO] [GRAPH] Raw graph chunks: 12
+[INFO] [GRAPH] Retrieved 12 chunks from graph search
+[INFO] [RERANK] Deduplicated to 12 unique chunks with valid content
+[INFO] [RERANK] Top 5 chunk scores: [1.017640773181878, 1.0124914077532274, 0.8874154343762519, 0.8856139509240928, 0.808077439238438]
+[INFO] [CONTEXT] Query analysis - Summary request: False, Specific query: True
+[INFO] [CONTEXT] Query: '2 Effects of Extracellular Acidosis on Immune Function  ' -> Lower: '2 effects of extracellular acidosis on immune function  '
+[INFO] [CONTEXT] Detected specific query - prioritizing high-relevance chunks
+[INFO] [CONTEXT] Processing chunk 'Acidosis and immune cells-2018.pdf' - Content length: 1418, Tokens: 343
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis and immune cells-2018.pdf' (343 tokens)
+[INFO] [CONTEXT] Processing chunk 'Acidosis-immune response-2004.pdf' - Content length: 1546, Tokens: 340
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis-immune response-2004.pdf' (340 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarb-mcrophages-2020.pdf' - Content length: 1547, Tokens: 439
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarb-mcrophages-2020.pdf' (439 tokens)
+[INFO] [CONTEXT] Processing chunk 'HCO3- transport in neutrophils-IJMS-2021.pdf' - Content length: 1275, Tokens: 348
+[INFO] [CONTEXT] Included high-relevance chunk from 'HCO3- transport in neutrophils-IJMS-2021.pdf' (348 tokens)
+[INFO] [CONTEXT] Processing chunk 'adenylyl cyclase-HCO3-2021.pdf' - Content length: 1410, Tokens: 434
+[INFO] [CONTEXT] Included high-relevance chunk from 'adenylyl cyclase-HCO3-2021.pdf' (434 tokens)
+[INFO] [CONTEXT] Processing chunk 'Sterile vs non-steril inflammation-2021.pdf' - Content length: 1025, Tokens: 280
+[INFO] [CONTEXT] Included high-relevance chunk from 'Sterile vs non-steril inflammation-2021.pdf' (280 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarbonate in microbes-Virulence-2025.pdf' - Content length: 1461, Tokens: 412
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarbonate in microbes-Virulence-2025.pdf' (412 tokens)
+[INFO] [CONTEXT] Processing chunk 'Loxon 2024 review - 2025 outlook_blogpost.pdf' - Content length: 1540, Tokens: 294
+[INFO] [CONTEXT] Included high-relevance chunk from 'Loxon 2024 review - 2025 outlook_blogpost.pdf' (294 tokens)
+[INFO] [CONTEXT] Processing chunk 'bartalos_jeno_kompaas_portfolio-181.pdf' - Content length: 1149, Tokens: 428
+[INFO] [CONTEXT] Included high-relevance chunk from 'bartalos_jeno_kompaas_portfolio-181.pdf' (428 tokens)
+[INFO] [CONTEXT] Processing chunk 'ISLP_website.pdf' - Content length: 1413, Tokens: 399
+[INFO] [CONTEXT] Included high-relevance chunk from 'ISLP_website.pdf' (399 tokens)
+[INFO] [CONTEXT] Processing chunk 'Automate the Boring Stuff with Python.pdf' - Content length: 1526, Tokens: 384
+[INFO] [CONTEXT] Included high-relevance chunk from 'Automate the Boring Stuff with Python.pdf' (384 tokens)
+[INFO] [CONTEXT] Processing chunk 'Portfolio AI 2024.pdf' - Content length: 1468, Tokens: 718
+[INFO] [CONTEXT] Included high-relevance chunk from 'Portfolio AI 2024.pdf' (718 tokens)
+[INFO] [CONTEXT] Specific query: included 12 high-relevance chunks (4819 tokens)
+[INFO] [RAG] Section '2 Effects of Extracellular Acidosis on Immune Function  ' context from 12 reranked chunks
+[INFO] HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[INFO] [RAG] Generating section: 3 Acidosis in Inflammatory Diseases and Tumors
+[INFO] HTTP Request: POST https://api.openai.com/v1/embeddings "HTTP/1.1 200 OK"
+[INFO] [VECTOR] Raw vector chunks: 12
+[INFO] [VECTOR] Retrieved 12 chunks from vector search
+[INFO] Found 12 similar documents using graph search
+[INFO] [GRAPH] Raw graph chunks: 12
+[INFO] [GRAPH] Retrieved 12 chunks from graph search
+[INFO] [RERANK] Deduplicated to 12 unique chunks with valid content
+[INFO] [RERANK] Top 5 chunk scores: [1.0954608625096411, 0.9292155861883912, 0.8779145617806651, 0.8754145578585163, 0.7792824977060274]
+[INFO] [CONTEXT] Query analysis - Summary request: False, Specific query: True
+[INFO] [CONTEXT] Query: '3 Acidosis in Inflammatory Diseases and Tumors  ' -> Lower: '3 acidosis in inflammatory diseases and tumors  '
+[INFO] [CONTEXT] Detected specific query - prioritizing high-relevance chunks
+[INFO] [CONTEXT] Processing chunk 'Acidosis and immune cells-2018.pdf' - Content length: 1418, Tokens: 343
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis and immune cells-2018.pdf' (343 tokens)
+[INFO] [CONTEXT] Processing chunk 'Acidosis-immune response-2004.pdf' - Content length: 1546, Tokens: 340
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis-immune response-2004.pdf' (340 tokens)
+[INFO] [CONTEXT] Processing chunk 'HCO3- transport in neutrophils-IJMS-2021.pdf' - Content length: 1275, Tokens: 348
+[INFO] [CONTEXT] Included high-relevance chunk from 'HCO3- transport in neutrophils-IJMS-2021.pdf' (348 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarb-mcrophages-2020.pdf' - Content length: 1547, Tokens: 439
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarb-mcrophages-2020.pdf' (439 tokens)
+[INFO] [CONTEXT] Processing chunk 'adenylyl cyclase-HCO3-2021.pdf' - Content length: 1410, Tokens: 434
+[INFO] [CONTEXT] Included high-relevance chunk from 'adenylyl cyclase-HCO3-2021.pdf' (434 tokens)
+[INFO] [CONTEXT] Processing chunk 'Sterile vs non-steril inflammation-2021.pdf' - Content length: 1025, Tokens: 280
+[INFO] [CONTEXT] Included high-relevance chunk from 'Sterile vs non-steril inflammation-2021.pdf' (280 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarbonate in microbes-Virulence-2025.pdf' - Content length: 1461, Tokens: 412
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarbonate in microbes-Virulence-2025.pdf' (412 tokens)
+[INFO] [CONTEXT] Processing chunk 'ISLP_website.pdf' - Content length: 1413, Tokens: 399
+[INFO] [CONTEXT] Included high-relevance chunk from 'ISLP_website.pdf' (399 tokens)
+[INFO] [CONTEXT] Processing chunk 'Loxon 2024 review - 2025 outlook_blogpost.pdf' - Content length: 1540, Tokens: 294
+[INFO] [CONTEXT] Included high-relevance chunk from 'Loxon 2024 review - 2025 outlook_blogpost.pdf' (294 tokens)
+[INFO] [CONTEXT] Processing chunk 'bartalos_jeno_kompaas_portfolio-181.pdf' - Content length: 1149, Tokens: 428
+[INFO] [CONTEXT] Included high-relevance chunk from 'bartalos_jeno_kompaas_portfolio-181.pdf' (428 tokens)
+[INFO] [CONTEXT] Processing chunk 'Automate the Boring Stuff with Python.pdf' - Content length: 1526, Tokens: 384
+[INFO] [CONTEXT] Included high-relevance chunk from 'Automate the Boring Stuff with Python.pdf' (384 tokens)
+[INFO] [CONTEXT] Processing chunk 'Portfolio AI 2024.pdf' - Content length: 1468, Tokens: 718
+[INFO] [CONTEXT] Included high-relevance chunk from 'Portfolio AI 2024.pdf' (718 tokens)
+[INFO] [CONTEXT] Specific query: included 12 high-relevance chunks (4819 tokens)
+[INFO] [RAG] Section '3 Acidosis in Inflammatory Diseases and Tumors  ' context from 12 reranked chunks
+[INFO] HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[INFO] [RAG] Generating section: Bicarbonate and Immune Response
+[INFO] HTTP Request: POST https://api.openai.com/v1/embeddings "HTTP/1.1 200 OK"
+[INFO] [VECTOR] Raw vector chunks: 12
+[INFO] [VECTOR] Retrieved 12 chunks from vector search
+[INFO] Found 12 similar documents using graph search
+[INFO] [GRAPH] Raw graph chunks: 12
+[INFO] [GRAPH] Retrieved 12 chunks from graph search
+[INFO] [RERANK] Deduplicated to 12 unique chunks with valid content
+[INFO] [RERANK] Top 5 chunk scores: [0.9943360095180243, 0.9339900707194544, 0.9308223825084535, 0.8451237710694837, 0.8278793519210842]
+[INFO] [CONTEXT] Query analysis - Summary request: False, Specific query: True
+[INFO] [CONTEXT] Query: 'Bicarbonate and Immune Response  ' -> Lower: 'bicarbonate and immune response  '
+[INFO] [CONTEXT] Detected specific query - prioritizing high-relevance chunks
+[INFO] [CONTEXT] Processing chunk 'Acidosis and immune cells-2018.pdf' - Content length: 1418, Tokens: 343
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis and immune cells-2018.pdf' (343 tokens)
+[INFO] [CONTEXT] Processing chunk 'Acidosis-immune response-2004.pdf' - Content length: 1546, Tokens: 340
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis-immune response-2004.pdf' (340 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarb-mcrophages-2020.pdf' - Content length: 1547, Tokens: 439
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarb-mcrophages-2020.pdf' (439 tokens)
+[INFO] [CONTEXT] Processing chunk 'HCO3- transport in neutrophils-IJMS-2021.pdf' - Content length: 1275, Tokens: 348
+[INFO] [CONTEXT] Included high-relevance chunk from 'HCO3- transport in neutrophils-IJMS-2021.pdf' (348 tokens)
+[INFO] [CONTEXT] Processing chunk 'adenylyl cyclase-HCO3-2021.pdf' - Content length: 1410, Tokens: 434
+[INFO] [CONTEXT] Included high-relevance chunk from 'adenylyl cyclase-HCO3-2021.pdf' (434 tokens)
+[INFO] [CONTEXT] Processing chunk 'Sterile vs non-steril inflammation-2021.pdf' - Content length: 1025, Tokens: 280
+[INFO] [CONTEXT] Included high-relevance chunk from 'Sterile vs non-steril inflammation-2021.pdf' (280 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarbonate in microbes-Virulence-2025.pdf' - Content length: 1461, Tokens: 412
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarbonate in microbes-Virulence-2025.pdf' (412 tokens)
+[INFO] [CONTEXT] Processing chunk 'Loxon 2024 review - 2025 outlook_blogpost.pdf' - Content length: 1540, Tokens: 294
+[INFO] [CONTEXT] Included high-relevance chunk from 'Loxon 2024 review - 2025 outlook_blogpost.pdf' (294 tokens)
+[INFO] [CONTEXT] Processing chunk 'Automate the Boring Stuff with Python.pdf' - Content length: 1526, Tokens: 384
+[INFO] [CONTEXT] Included high-relevance chunk from 'Automate the Boring Stuff with Python.pdf' (384 tokens)
+[INFO] [CONTEXT] Processing chunk 'Portfolio AI 2024.pdf' - Content length: 1468, Tokens: 718
+[INFO] [CONTEXT] Included high-relevance chunk from 'Portfolio AI 2024.pdf' (718 tokens)
+[INFO] [CONTEXT] Processing chunk 'ISLP_website.pdf' - Content length: 1413, Tokens: 399
+[INFO] [CONTEXT] Included high-relevance chunk from 'ISLP_website.pdf' (399 tokens)
+[INFO] [CONTEXT] Processing chunk 'bartalos_jeno_kompaas_portfolio-181.pdf' - Content length: 1149, Tokens: 428
+[INFO] [CONTEXT] Included high-relevance chunk from 'bartalos_jeno_kompaas_portfolio-181.pdf' (428 tokens)
+[INFO] [CONTEXT] Specific query: included 12 high-relevance chunks (4819 tokens)
+[INFO] [RAG] Section 'Bicarbonate and Immune Response  ' context from 12 reranked chunks
+[INFO] HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[INFO] [RAG] Generating section: 1 Bicarbonate as a Regulator of pH
+[INFO] HTTP Request: POST https://api.openai.com/v1/embeddings "HTTP/1.1 200 OK"
+[INFO] [VECTOR] Raw vector chunks: 12
+[INFO] [VECTOR] Retrieved 12 chunks from vector search
+[INFO] Found 12 similar documents using graph search
+[INFO] [GRAPH] Raw graph chunks: 12
+[INFO] [GRAPH] Retrieved 12 chunks from graph search
+[INFO] [RERANK] Deduplicated to 12 unique chunks with valid content
+[INFO] [RERANK] Top 5 chunk scores: [0.9910803602815125, 0.9619914548829287, 0.9126739114547446, 0.8306462265646848, 0.8257897834101475]
+[INFO] [CONTEXT] Query analysis - Summary request: False, Specific query: True
+[INFO] [CONTEXT] Query: '1 Bicarbonate as a Regulator of pH  ' -> Lower: '1 bicarbonate as a regulator of ph  '
+[INFO] [CONTEXT] Detected specific query - prioritizing high-relevance chunks
+[INFO] [CONTEXT] Processing chunk 'Acidosis and immune cells-2018.pdf' - Content length: 1418, Tokens: 343
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis and immune cells-2018.pdf' (343 tokens)
+[INFO] [CONTEXT] Processing chunk 'HCO3- transport in neutrophils-IJMS-2021.pdf' - Content length: 1275, Tokens: 348
+[INFO] [CONTEXT] Included high-relevance chunk from 'HCO3- transport in neutrophils-IJMS-2021.pdf' (348 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarb-mcrophages-2020.pdf' - Content length: 1547, Tokens: 439
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarb-mcrophages-2020.pdf' (439 tokens)
+[INFO] [CONTEXT] Processing chunk 'adenylyl cyclase-HCO3-2021.pdf' - Content length: 1410, Tokens: 434
+[INFO] [CONTEXT] Included high-relevance chunk from 'adenylyl cyclase-HCO3-2021.pdf' (434 tokens)
+[INFO] [CONTEXT] Processing chunk 'Acidosis-immune response-2004.pdf' - Content length: 1546, Tokens: 340
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis-immune response-2004.pdf' (340 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarbonate in microbes-Virulence-2025.pdf' - Content length: 1461, Tokens: 412
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarbonate in microbes-Virulence-2025.pdf' (412 tokens)
+[INFO] [CONTEXT] Processing chunk 'Sterile vs non-steril inflammation-2021.pdf' - Content length: 1025, Tokens: 280
+[INFO] [CONTEXT] Included high-relevance chunk from 'Sterile vs non-steril inflammation-2021.pdf' (280 tokens)
+[INFO] [CONTEXT] Processing chunk 'Loxon 2024 review - 2025 outlook_blogpost.pdf' - Content length: 1540, Tokens: 294
+[INFO] [CONTEXT] Included high-relevance chunk from 'Loxon 2024 review - 2025 outlook_blogpost.pdf' (294 tokens)
+[INFO] [CONTEXT] Processing chunk 'bartalos_jeno_kompaas_portfolio-181.pdf' - Content length: 1149, Tokens: 428
+[INFO] [CONTEXT] Included high-relevance chunk from 'bartalos_jeno_kompaas_portfolio-181.pdf' (428 tokens)
+[INFO] [CONTEXT] Processing chunk 'Automate the Boring Stuff with Python.pdf' - Content length: 1526, Tokens: 384
+[INFO] [CONTEXT] Included high-relevance chunk from 'Automate the Boring Stuff with Python.pdf' (384 tokens)
+[INFO] [CONTEXT] Processing chunk 'ISLP_website.pdf' - Content length: 1413, Tokens: 399
+[INFO] [CONTEXT] Included high-relevance chunk from 'ISLP_website.pdf' (399 tokens)
+[INFO] [CONTEXT] Processing chunk 'Portfolio AI 2024.pdf' - Content length: 1468, Tokens: 718
+[INFO] [CONTEXT] Included high-relevance chunk from 'Portfolio AI 2024.pdf' (718 tokens)
+[INFO] [CONTEXT] Specific query: included 12 high-relevance chunks (4819 tokens)
+[INFO] [RAG] Section '1 Bicarbonate as a Regulator of pH  ' context from 12 reranked chunks
+[INFO] HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[INFO] [RAG] Generating section: 2 Mechanisms of Bicarbonate Transport in Immune Cells
+[INFO] HTTP Request: POST https://api.openai.com/v1/embeddings "HTTP/1.1 200 OK"
+[INFO] [VECTOR] Raw vector chunks: 12
+[INFO] [VECTOR] Retrieved 12 chunks from vector search
+[INFO] Found 12 similar documents using graph search
+[INFO] [GRAPH] Raw graph chunks: 12
+[INFO] [GRAPH] Retrieved 12 chunks from graph search
+[INFO] [RERANK] Deduplicated to 12 unique chunks with valid content
+[INFO] [RERANK] Top 5 chunk scores: [0.9436916549184843, 0.9283411717570982, 0.8614802391737553, 0.8498125541183763, 0.8013723393289738]
+[INFO] [CONTEXT] Query analysis - Summary request: False, Specific query: True
+[INFO] [CONTEXT] Query: '2 Mechanisms of Bicarbonate Transport in Immune Cells  ' -> Lower: '2 mechanisms of bicarbonate transport in immune cells  '
+[INFO] [CONTEXT] Detected specific query - prioritizing high-relevance chunks
+[INFO] [CONTEXT] Processing chunk 'Acidosis and immune cells-2018.pdf' - Content length: 1418, Tokens: 343
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis and immune cells-2018.pdf' (343 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarb-mcrophages-2020.pdf' - Content length: 1547, Tokens: 439
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarb-mcrophages-2020.pdf' (439 tokens)
+[INFO] [CONTEXT] Processing chunk 'Acidosis-immune response-2004.pdf' - Content length: 1546, Tokens: 340
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis-immune response-2004.pdf' (340 tokens)
+[INFO] [CONTEXT] Processing chunk 'HCO3- transport in neutrophils-IJMS-2021.pdf' - Content length: 1275, Tokens: 348
+[INFO] [CONTEXT] Included high-relevance chunk from 'HCO3- transport in neutrophils-IJMS-2021.pdf' (348 tokens)
+[INFO] [CONTEXT] Processing chunk 'adenylyl cyclase-HCO3-2021.pdf' - Content length: 1410, Tokens: 434
+[INFO] [CONTEXT] Included high-relevance chunk from 'adenylyl cyclase-HCO3-2021.pdf' (434 tokens)
+[INFO] [CONTEXT] Processing chunk 'Sterile vs non-steril inflammation-2021.pdf' - Content length: 1025, Tokens: 280
+[INFO] [CONTEXT] Included high-relevance chunk from 'Sterile vs non-steril inflammation-2021.pdf' (280 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarbonate in microbes-Virulence-2025.pdf' - Content length: 1461, Tokens: 412
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarbonate in microbes-Virulence-2025.pdf' (412 tokens)
+[INFO] [CONTEXT] Processing chunk 'Automate the Boring Stuff with Python.pdf' - Content length: 1526, Tokens: 384
+[INFO] [CONTEXT] Included high-relevance chunk from 'Automate the Boring Stuff with Python.pdf' (384 tokens)
+[INFO] [CONTEXT] Processing chunk 'Loxon 2024 review - 2025 outlook_blogpost.pdf' - Content length: 1540, Tokens: 294
+[INFO] [CONTEXT] Included high-relevance chunk from 'Loxon 2024 review - 2025 outlook_blogpost.pdf' (294 tokens)
+[INFO] [CONTEXT] Processing chunk 'bartalos_jeno_kompaas_portfolio-181.pdf' - Content length: 1149, Tokens: 428
+[INFO] [CONTEXT] Included high-relevance chunk from 'bartalos_jeno_kompaas_portfolio-181.pdf' (428 tokens)
+[INFO] [CONTEXT] Processing chunk 'Portfolio AI 2024.pdf' - Content length: 1468, Tokens: 718
+[INFO] [CONTEXT] Included high-relevance chunk from 'Portfolio AI 2024.pdf' (718 tokens)
+[INFO] [CONTEXT] Processing chunk 'ISLP_website.pdf' - Content length: 1413, Tokens: 399
+[INFO] [CONTEXT] Included high-relevance chunk from 'ISLP_website.pdf' (399 tokens)
+[INFO] [CONTEXT] Specific query: included 12 high-relevance chunks (4819 tokens)
+[INFO] [RAG] Section '2 Mechanisms of Bicarbonate Transport in Immune Cells  ' context from 12 reranked chunks
+[INFO] HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[INFO] [RAG] Generating section: 3 Influence of Bicarbonate on Macrophage Activation
+[INFO] HTTP Request: POST https://api.openai.com/v1/embeddings "HTTP/1.1 200 OK"
+[INFO] [VECTOR] Raw vector chunks: 12
+[INFO] [VECTOR] Retrieved 12 chunks from vector search
+[INFO] Found 12 similar documents using graph search
+[INFO] [GRAPH] Raw graph chunks: 12
+[INFO] [GRAPH] Retrieved 12 chunks from graph search
+[INFO] [RERANK] Deduplicated to 12 unique chunks with valid content
+[INFO] [RERANK] Top 5 chunk scores: [1.027591640892085, 0.9594291203486809, 0.9079744556664683, 0.864410322760311, 0.8289178686725903]
+[INFO] [CONTEXT] Query analysis - Summary request: False, Specific query: True
+[INFO] [CONTEXT] Query: '3 Influence of Bicarbonate on Macrophage Activation  ' -> Lower: '3 influence of bicarbonate on macrophage activation  '
+[INFO] [CONTEXT] Detected specific query - prioritizing high-relevance chunks
+[INFO] [CONTEXT] Processing chunk 'Bicarb-mcrophages-2020.pdf' - Content length: 1547, Tokens: 439
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarb-mcrophages-2020.pdf' (439 tokens)
+[INFO] [CONTEXT] Processing chunk 'Acidosis and immune cells-2018.pdf' - Content length: 1418, Tokens: 343
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis and immune cells-2018.pdf' (343 tokens)
+[INFO] [CONTEXT] Processing chunk 'adenylyl cyclase-HCO3-2021.pdf' - Content length: 1410, Tokens: 434
+[INFO] [CONTEXT] Included high-relevance chunk from 'adenylyl cyclase-HCO3-2021.pdf' (434 tokens)
+[INFO] [CONTEXT] Processing chunk 'Acidosis-immune response-2004.pdf' - Content length: 1546, Tokens: 340
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis-immune response-2004.pdf' (340 tokens)
+[INFO] [CONTEXT] Processing chunk 'HCO3- transport in neutrophils-IJMS-2021.pdf' - Content length: 1275, Tokens: 348
+[INFO] [CONTEXT] Included high-relevance chunk from 'HCO3- transport in neutrophils-IJMS-2021.pdf' (348 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarbonate in microbes-Virulence-2025.pdf' - Content length: 1461, Tokens: 412
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarbonate in microbes-Virulence-2025.pdf' (412 tokens)
+[INFO] [CONTEXT] Processing chunk 'Sterile vs non-steril inflammation-2021.pdf' - Content length: 1025, Tokens: 280
+[INFO] [CONTEXT] Included high-relevance chunk from 'Sterile vs non-steril inflammation-2021.pdf' (280 tokens)
+[INFO] [CONTEXT] Processing chunk 'Automate the Boring Stuff with Python.pdf' - Content length: 1526, Tokens: 384
+[INFO] [CONTEXT] Included high-relevance chunk from 'Automate the Boring Stuff with Python.pdf' (384 tokens)
+[INFO] [CONTEXT] Processing chunk 'Loxon 2024 review - 2025 outlook_blogpost.pdf' - Content length: 1540, Tokens: 294
+[INFO] [CONTEXT] Included high-relevance chunk from 'Loxon 2024 review - 2025 outlook_blogpost.pdf' (294 tokens)
+[INFO] [CONTEXT] Processing chunk 'Portfolio AI 2024.pdf' - Content length: 1468, Tokens: 718
+[INFO] [CONTEXT] Included high-relevance chunk from 'Portfolio AI 2024.pdf' (718 tokens)
+[INFO] [CONTEXT] Processing chunk 'ISLP_website.pdf' - Content length: 1413, Tokens: 399
+[INFO] [CONTEXT] Included high-relevance chunk from 'ISLP_website.pdf' (399 tokens)
+[INFO] [CONTEXT] Processing chunk 'bartalos_jeno_kompaas_portfolio-181.pdf' - Content length: 1149, Tokens: 428
+[INFO] [CONTEXT] Included high-relevance chunk from 'bartalos_jeno_kompaas_portfolio-181.pdf' (428 tokens)
+[INFO] [CONTEXT] Specific query: included 12 high-relevance chunks (4819 tokens)
+[INFO] [RAG] Section '3 Influence of Bicarbonate on Macrophage Activation  ' context from 12 reranked chunks
+[INFO] HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[INFO] [RAG] Generating section: Bicarbonate in Microbial Physiology
+[INFO] HTTP Request: POST https://api.openai.com/v1/embeddings "HTTP/1.1 200 OK"
+[INFO] [VECTOR] Raw vector chunks: 12
+[INFO] [VECTOR] Retrieved 12 chunks from vector search
+[INFO] Found 12 similar documents using graph search
+[INFO] [GRAPH] Raw graph chunks: 12
+[INFO] [GRAPH] Retrieved 12 chunks from graph search
+[INFO] [RERANK] Deduplicated to 12 unique chunks with valid content
+[INFO] [RERANK] Top 5 chunk scores: [0.9326628269298778, 0.8653275460916433, 0.8257594589353028, 0.8241814262744456, 0.7899713859937366]
+[INFO] [CONTEXT] Query analysis - Summary request: False, Specific query: True
+[INFO] [CONTEXT] Query: 'Bicarbonate in Microbial Physiology  ' -> Lower: 'bicarbonate in microbial physiology  '
+[INFO] [CONTEXT] Detected specific query - prioritizing high-relevance chunks
+[INFO] [CONTEXT] Processing chunk 'HCO3- transport in neutrophils-IJMS-2021.pdf' - Content length: 1275, Tokens: 348
+[INFO] [CONTEXT] Included high-relevance chunk from 'HCO3- transport in neutrophils-IJMS-2021.pdf' (348 tokens)
+[INFO] [CONTEXT] Processing chunk 'Acidosis and immune cells-2018.pdf' - Content length: 1418, Tokens: 343
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis and immune cells-2018.pdf' (343 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarb-mcrophages-2020.pdf' - Content length: 1547, Tokens: 439
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarb-mcrophages-2020.pdf' (439 tokens)
+[INFO] [CONTEXT] Processing chunk 'adenylyl cyclase-HCO3-2021.pdf' - Content length: 1410, Tokens: 434
+[INFO] [CONTEXT] Included high-relevance chunk from 'adenylyl cyclase-HCO3-2021.pdf' (434 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarbonate in microbes-Virulence-2025.pdf' - Content length: 1461, Tokens: 412
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarbonate in microbes-Virulence-2025.pdf' (412 tokens)
+[INFO] [CONTEXT] Processing chunk 'Acidosis-immune response-2004.pdf' - Content length: 1546, Tokens: 340
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis-immune response-2004.pdf' (340 tokens)
+[INFO] [CONTEXT] Processing chunk 'Sterile vs non-steril inflammation-2021.pdf' - Content length: 1025, Tokens: 280
+[INFO] [CONTEXT] Included high-relevance chunk from 'Sterile vs non-steril inflammation-2021.pdf' (280 tokens)
+[INFO] [CONTEXT] Processing chunk 'Automate the Boring Stuff with Python.pdf' - Content length: 1526, Tokens: 384
+[INFO] [CONTEXT] Included high-relevance chunk from 'Automate the Boring Stuff with Python.pdf' (384 tokens)
+[INFO] [CONTEXT] Processing chunk 'Loxon 2024 review - 2025 outlook_blogpost.pdf' - Content length: 1540, Tokens: 294
+[INFO] [CONTEXT] Included high-relevance chunk from 'Loxon 2024 review - 2025 outlook_blogpost.pdf' (294 tokens)
+[INFO] [CONTEXT] Processing chunk 'Portfolio AI 2024.pdf' - Content length: 1468, Tokens: 718
+[INFO] [CONTEXT] Included high-relevance chunk from 'Portfolio AI 2024.pdf' (718 tokens)
+[INFO] [CONTEXT] Processing chunk 'bartalos_jeno_kompaas_portfolio-181.pdf' - Content length: 1149, Tokens: 428
+[INFO] [CONTEXT] Included high-relevance chunk from 'bartalos_jeno_kompaas_portfolio-181.pdf' (428 tokens)
+[INFO] [CONTEXT] Processing chunk 'ISLP_website.pdf' - Content length: 1413, Tokens: 399
+[INFO] [CONTEXT] Included high-relevance chunk from 'ISLP_website.pdf' (399 tokens)
+[INFO] [CONTEXT] Specific query: included 12 high-relevance chunks (4819 tokens)
+[INFO] [RAG] Section 'Bicarbonate in Microbial Physiology  ' context from 12 reranked chunks
+[INFO] HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[INFO] [RAG] Generating section: 1 Role of Bicarbonate in Microbial Pathogenesis
+[INFO] HTTP Request: POST https://api.openai.com/v1/embeddings "HTTP/1.1 200 OK"
+[INFO] [VECTOR] Raw vector chunks: 12
+[INFO] [VECTOR] Retrieved 12 chunks from vector search
+[INFO] Found 12 similar documents using graph search
+[INFO] [GRAPH] Raw graph chunks: 12
+[INFO] [GRAPH] Retrieved 12 chunks from graph search
+[INFO] [RERANK] Deduplicated to 12 unique chunks with valid content
+[INFO] [RERANK] Top 5 chunk scores: [0.9454292746066455, 0.9000616850675374, 0.8552079671936212, 0.8319317541027155, 0.8294559570491773]
+[INFO] [CONTEXT] Query analysis - Summary request: False, Specific query: True
+[INFO] [CONTEXT] Query: '1 Role of Bicarbonate in Microbial Pathogenesis  ' -> Lower: '1 role of bicarbonate in microbial pathogenesis  '
+[INFO] [CONTEXT] Detected specific query - prioritizing high-relevance chunks
+[INFO] [CONTEXT] Processing chunk 'Acidosis and immune cells-2018.pdf' - Content length: 1418, Tokens: 343
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis and immune cells-2018.pdf' (343 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarb-mcrophages-2020.pdf' - Content length: 1547, Tokens: 439
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarb-mcrophages-2020.pdf' (439 tokens)
+[INFO] [CONTEXT] Processing chunk 'HCO3- transport in neutrophils-IJMS-2021.pdf' - Content length: 1275, Tokens: 348
+[INFO] [CONTEXT] Included high-relevance chunk from 'HCO3- transport in neutrophils-IJMS-2021.pdf' (348 tokens)
+[INFO] [CONTEXT] Processing chunk 'Acidosis-immune response-2004.pdf' - Content length: 1546, Tokens: 340
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis-immune response-2004.pdf' (340 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarbonate in microbes-Virulence-2025.pdf' - Content length: 1461, Tokens: 412
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarbonate in microbes-Virulence-2025.pdf' (412 tokens)
+[INFO] [CONTEXT] Processing chunk 'adenylyl cyclase-HCO3-2021.pdf' - Content length: 1410, Tokens: 434
+[INFO] [CONTEXT] Included high-relevance chunk from 'adenylyl cyclase-HCO3-2021.pdf' (434 tokens)
+[INFO] [CONTEXT] Processing chunk 'Sterile vs non-steril inflammation-2021.pdf' - Content length: 1025, Tokens: 280
+[INFO] [CONTEXT] Included high-relevance chunk from 'Sterile vs non-steril inflammation-2021.pdf' (280 tokens)
+[INFO] [CONTEXT] Processing chunk 'Loxon 2024 review - 2025 outlook_blogpost.pdf' - Content length: 1540, Tokens: 294
+[INFO] [CONTEXT] Included high-relevance chunk from 'Loxon 2024 review - 2025 outlook_blogpost.pdf' (294 tokens)
+[INFO] [CONTEXT] Processing chunk 'Automate the Boring Stuff with Python.pdf' - Content length: 1526, Tokens: 384
+[INFO] [CONTEXT] Included high-relevance chunk from 'Automate the Boring Stuff with Python.pdf' (384 tokens)
+[INFO] [CONTEXT] Processing chunk 'Portfolio AI 2024.pdf' - Content length: 1468, Tokens: 718
+[INFO] [CONTEXT] Included high-relevance chunk from 'Portfolio AI 2024.pdf' (718 tokens)
+[INFO] [CONTEXT] Processing chunk 'bartalos_jeno_kompaas_portfolio-181.pdf' - Content length: 1149, Tokens: 428
+[INFO] [CONTEXT] Included high-relevance chunk from 'bartalos_jeno_kompaas_portfolio-181.pdf' (428 tokens)
+[INFO] [CONTEXT] Processing chunk 'ISLP_website.pdf' - Content length: 1413, Tokens: 399
+[INFO] [CONTEXT] Included high-relevance chunk from 'ISLP_website.pdf' (399 tokens)
+[INFO] [CONTEXT] Specific query: included 12 high-relevance chunks (4819 tokens)
+[INFO] [RAG] Section '1 Role of Bicarbonate in Microbial Pathogenesis  ' context from 12 reranked chunks
+[INFO] HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[INFO] [RAG] Generating section: 2 Antimicrobial Properties of Bicarbonate
+[INFO] HTTP Request: POST https://api.openai.com/v1/embeddings "HTTP/1.1 200 OK"
+[INFO] [VECTOR] Raw vector chunks: 12
+[INFO] [VECTOR] Retrieved 12 chunks from vector search
+[INFO] Found 12 similar documents using graph search
+[INFO] [GRAPH] Raw graph chunks: 12
+[INFO] [GRAPH] Retrieved 12 chunks from graph search
+[INFO] [RERANK] Deduplicated to 12 unique chunks with valid content
+[INFO] [RERANK] Top 5 chunk scores: [0.8511882972116573, 0.8109115890410576, 0.8021268996043935, 0.7741487565107066, 0.7426999605995406]
+[INFO] [CONTEXT] Query analysis - Summary request: False, Specific query: True
+[INFO] [CONTEXT] Query: '2 Antimicrobial Properties of Bicarbonate  ' -> Lower: '2 antimicrobial properties of bicarbonate  '
+[INFO] [CONTEXT] Detected specific query - prioritizing high-relevance chunks
+[INFO] [CONTEXT] Processing chunk 'Bicarb-mcrophages-2020.pdf' - Content length: 1547, Tokens: 439
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarb-mcrophages-2020.pdf' (439 tokens)
+[INFO] [CONTEXT] Processing chunk 'Acidosis and immune cells-2018.pdf' - Content length: 1418, Tokens: 343
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis and immune cells-2018.pdf' (343 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarbonate in microbes-Virulence-2025.pdf' - Content length: 1461, Tokens: 412
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarbonate in microbes-Virulence-2025.pdf' (412 tokens)
+[INFO] [CONTEXT] Processing chunk 'HCO3- transport in neutrophils-IJMS-2021.pdf' - Content length: 1275, Tokens: 348
+[INFO] [CONTEXT] Included high-relevance chunk from 'HCO3- transport in neutrophils-IJMS-2021.pdf' (348 tokens)
+[INFO] [CONTEXT] Processing chunk 'adenylyl cyclase-HCO3-2021.pdf' - Content length: 1410, Tokens: 434
+[INFO] [CONTEXT] Included high-relevance chunk from 'adenylyl cyclase-HCO3-2021.pdf' (434 tokens)
+[INFO] [CONTEXT] Processing chunk 'Acidosis-immune response-2004.pdf' - Content length: 1546, Tokens: 340
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis-immune response-2004.pdf' (340 tokens)
+[INFO] [CONTEXT] Processing chunk 'Sterile vs non-steril inflammation-2021.pdf' - Content length: 1025, Tokens: 280
+[INFO] [CONTEXT] Included high-relevance chunk from 'Sterile vs non-steril inflammation-2021.pdf' (280 tokens)
+[INFO] [CONTEXT] Processing chunk 'Loxon 2024 review - 2025 outlook_blogpost.pdf' - Content length: 1540, Tokens: 294
+[INFO] [CONTEXT] Included high-relevance chunk from 'Loxon 2024 review - 2025 outlook_blogpost.pdf' (294 tokens)
+[INFO] [CONTEXT] Processing chunk 'Automate the Boring Stuff with Python.pdf' - Content length: 1526, Tokens: 384
+[INFO] [CONTEXT] Included high-relevance chunk from 'Automate the Boring Stuff with Python.pdf' (384 tokens)
+[INFO] [CONTEXT] Processing chunk 'bartalos_jeno_kompaas_portfolio-181.pdf' - Content length: 1149, Tokens: 428
+[INFO] [CONTEXT] Included high-relevance chunk from 'bartalos_jeno_kompaas_portfolio-181.pdf' (428 tokens)
+[INFO] [CONTEXT] Processing chunk 'Portfolio AI 2024.pdf' - Content length: 1468, Tokens: 718
+[INFO] [CONTEXT] Included high-relevance chunk from 'Portfolio AI 2024.pdf' (718 tokens)
+[INFO] [CONTEXT] Processing chunk 'ISLP_website.pdf' - Content length: 1413, Tokens: 399
+[INFO] [CONTEXT] Included high-relevance chunk from 'ISLP_website.pdf' (399 tokens)
+[INFO] [CONTEXT] Specific query: included 12 high-relevance chunks (4819 tokens)
+[INFO] [RAG] Section '2 Antimicrobial Properties of Bicarbonate  ' context from 12 reranked chunks
+[INFO] HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[INFO] [RAG] Generating section: 3 Bicarbonate and Antibiotic Susceptibility
+[INFO] HTTP Request: POST https://api.openai.com/v1/embeddings "HTTP/1.1 200 OK"
+[INFO] [VECTOR] Raw vector chunks: 12
+[INFO] [VECTOR] Retrieved 12 chunks from vector search
+[INFO] Found 12 similar documents using graph search
+[INFO] [GRAPH] Raw graph chunks: 12
+[INFO] [GRAPH] Retrieved 12 chunks from graph search
+[INFO] [RERANK] Deduplicated to 12 unique chunks with valid content
+[INFO] [RERANK] Top 5 chunk scores: [0.86734967484197, 0.7810525767179342, 0.7788990962581099, 0.7759708912736991, 0.754605882108233]
+[INFO] [CONTEXT] Query analysis - Summary request: False, Specific query: True
+[INFO] [CONTEXT] Query: '3 Bicarbonate and Antibiotic Susceptibility  ' -> Lower: '3 bicarbonate and antibiotic susceptibility  '
+[INFO] [CONTEXT] Detected specific query - prioritizing high-relevance chunks
+[INFO] [CONTEXT] Processing chunk 'Bicarbonate in microbes-Virulence-2025.pdf' - Content length: 1461, Tokens: 412
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarbonate in microbes-Virulence-2025.pdf' (412 tokens)
+[INFO] [CONTEXT] Processing chunk 'HCO3- transport in neutrophils-IJMS-2021.pdf' - Content length: 1275, Tokens: 348
+[INFO] [CONTEXT] Included high-relevance chunk from 'HCO3- transport in neutrophils-IJMS-2021.pdf' (348 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarb-mcrophages-2020.pdf' - Content length: 1547, Tokens: 439
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarb-mcrophages-2020.pdf' (439 tokens)
+[INFO] [CONTEXT] Processing chunk 'Acidosis and immune cells-2018.pdf' - Content length: 1418, Tokens: 343
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis and immune cells-2018.pdf' (343 tokens)
+[INFO] [CONTEXT] Processing chunk 'adenylyl cyclase-HCO3-2021.pdf' - Content length: 1410, Tokens: 434
+[INFO] [CONTEXT] Included high-relevance chunk from 'adenylyl cyclase-HCO3-2021.pdf' (434 tokens)
+[INFO] [CONTEXT] Processing chunk 'Acidosis-immune response-2004.pdf' - Content length: 1546, Tokens: 340
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis-immune response-2004.pdf' (340 tokens)
+[INFO] [CONTEXT] Processing chunk 'Automate the Boring Stuff with Python.pdf' - Content length: 1526, Tokens: 384
+[INFO] [CONTEXT] Included high-relevance chunk from 'Automate the Boring Stuff with Python.pdf' (384 tokens)
+[INFO] [CONTEXT] Processing chunk 'ISLP_website.pdf' - Content length: 1413, Tokens: 399
+[INFO] [CONTEXT] Included high-relevance chunk from 'ISLP_website.pdf' (399 tokens)
+[INFO] [CONTEXT] Processing chunk 'Loxon 2024 review - 2025 outlook_blogpost.pdf' - Content length: 1540, Tokens: 294
+[INFO] [CONTEXT] Included high-relevance chunk from 'Loxon 2024 review - 2025 outlook_blogpost.pdf' (294 tokens)
+[INFO] [CONTEXT] Processing chunk 'Portfolio AI 2024.pdf' - Content length: 1468, Tokens: 718
+[INFO] [CONTEXT] Included high-relevance chunk from 'Portfolio AI 2024.pdf' (718 tokens)
+[INFO] [CONTEXT] Processing chunk 'Sterile vs non-steril inflammation-2021.pdf' - Content length: 1025, Tokens: 280
+[INFO] [CONTEXT] Included high-relevance chunk from 'Sterile vs non-steril inflammation-2021.pdf' (280 tokens)
+[INFO] [CONTEXT] Processing chunk 'bartalos_jeno_kompaas_portfolio-181.pdf' - Content length: 1149, Tokens: 428
+[INFO] [CONTEXT] Included high-relevance chunk from 'bartalos_jeno_kompaas_portfolio-181.pdf' (428 tokens)
+[INFO] [CONTEXT] Specific query: included 12 high-relevance chunks (4819 tokens)
+[INFO] [RAG] Section '3 Bicarbonate and Antibiotic Susceptibility  ' context from 12 reranked chunks
+[INFO] HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[INFO] [RAG] Generating section: Cellular Signaling Pathways Involving Bicarbonate
+[INFO] HTTP Request: POST https://api.openai.com/v1/embeddings "HTTP/1.1 200 OK"
+[INFO] [VECTOR] Raw vector chunks: 12
+[INFO] [VECTOR] Retrieved 12 chunks from vector search
+[INFO] Found 12 similar documents using graph search
+[INFO] [GRAPH] Raw graph chunks: 12
+[INFO] [GRAPH] Retrieved 12 chunks from graph search
+[INFO] [RERANK] Deduplicated to 12 unique chunks with valid content
+[INFO] [RERANK] Top 5 chunk scores: [0.8784551002217823, 0.8770487350025393, 0.8565501146246313, 0.7530501368632051, 0.7468481967376027]
+[INFO] [CONTEXT] Query analysis - Summary request: False, Specific query: True
+[INFO] [CONTEXT] Query: 'Cellular Signaling Pathways Involving Bicarbonate  ' -> Lower: 'cellular signaling pathways involving bicarbonate  '
+[INFO] [CONTEXT] Detected specific query - prioritizing high-relevance chunks
+[INFO] [CONTEXT] Processing chunk 'Acidosis and immune cells-2018.pdf' - Content length: 1418, Tokens: 343
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis and immune cells-2018.pdf' (343 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarb-mcrophages-2020.pdf' - Content length: 1547, Tokens: 439
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarb-mcrophages-2020.pdf' (439 tokens)
+[INFO] [CONTEXT] Processing chunk 'adenylyl cyclase-HCO3-2021.pdf' - Content length: 1410, Tokens: 434
+[INFO] [CONTEXT] Included high-relevance chunk from 'adenylyl cyclase-HCO3-2021.pdf' (434 tokens)
+[INFO] [CONTEXT] Processing chunk 'HCO3- transport in neutrophils-IJMS-2021.pdf' - Content length: 1275, Tokens: 348
+[INFO] [CONTEXT] Included high-relevance chunk from 'HCO3- transport in neutrophils-IJMS-2021.pdf' (348 tokens)
+[INFO] [CONTEXT] Processing chunk 'Acidosis-immune response-2004.pdf' - Content length: 1546, Tokens: 340
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis-immune response-2004.pdf' (340 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarbonate in microbes-Virulence-2025.pdf' - Content length: 1461, Tokens: 412
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarbonate in microbes-Virulence-2025.pdf' (412 tokens)
+[INFO] [CONTEXT] Processing chunk 'Sterile vs non-steril inflammation-2021.pdf' - Content length: 1025, Tokens: 280
+[INFO] [CONTEXT] Included high-relevance chunk from 'Sterile vs non-steril inflammation-2021.pdf' (280 tokens)
+[INFO] [CONTEXT] Processing chunk 'Loxon 2024 review - 2025 outlook_blogpost.pdf' - Content length: 1540, Tokens: 294
+[INFO] [CONTEXT] Included high-relevance chunk from 'Loxon 2024 review - 2025 outlook_blogpost.pdf' (294 tokens)
+[INFO] [CONTEXT] Processing chunk 'Automate the Boring Stuff with Python.pdf' - Content length: 1526, Tokens: 384
+[INFO] [CONTEXT] Included high-relevance chunk from 'Automate the Boring Stuff with Python.pdf' (384 tokens)
+[INFO] [CONTEXT] Processing chunk 'bartalos_jeno_kompaas_portfolio-181.pdf' - Content length: 1149, Tokens: 428
+[INFO] [CONTEXT] Included high-relevance chunk from 'bartalos_jeno_kompaas_portfolio-181.pdf' (428 tokens)
+[INFO] [CONTEXT] Processing chunk 'Portfolio AI 2024.pdf' - Content length: 1468, Tokens: 718
+[INFO] [CONTEXT] Included high-relevance chunk from 'Portfolio AI 2024.pdf' (718 tokens)
+[INFO] [CONTEXT] Processing chunk 'ISLP_website.pdf' - Content length: 1413, Tokens: 399
+[INFO] [CONTEXT] Included high-relevance chunk from 'ISLP_website.pdf' (399 tokens)
+[INFO] [CONTEXT] Specific query: included 12 high-relevance chunks (4819 tokens)
+[INFO] [RAG] Section 'Cellular Signaling Pathways Involving Bicarbonate  ' context from 12 reranked chunks
+[INFO] HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[INFO] [RAG] Generating section: 1 Soluble Adenylyl Cyclase and Bicarbonate Sensing
+[INFO] HTTP Request: POST https://api.openai.com/v1/embeddings "HTTP/1.1 200 OK"
+[INFO] [VECTOR] Raw vector chunks: 12
+[INFO] [VECTOR] Retrieved 12 chunks from vector search
+[INFO] Found 12 similar documents using graph search
+[INFO] [GRAPH] Raw graph chunks: 12
+[INFO] [GRAPH] Retrieved 12 chunks from graph search
+[INFO] [RERANK] Deduplicated to 12 unique chunks with valid content
+[INFO] [RERANK] Top 5 chunk scores: [1.032034412655732, 0.8870185655806755, 0.839917846912293, 0.8145165895447701, 0.7563653513417742]
+[INFO] [CONTEXT] Query analysis - Summary request: False, Specific query: True
+[INFO] [CONTEXT] Query: '1 Soluble Adenylyl Cyclase and Bicarbonate Sensing  ' -> Lower: '1 soluble adenylyl cyclase and bicarbonate sensing  '
+[INFO] [CONTEXT] Detected specific query - prioritizing high-relevance chunks
+[INFO] [CONTEXT] Processing chunk 'adenylyl cyclase-HCO3-2021.pdf' - Content length: 1410, Tokens: 434
+[INFO] [CONTEXT] Included high-relevance chunk from 'adenylyl cyclase-HCO3-2021.pdf' (434 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarb-mcrophages-2020.pdf' - Content length: 1547, Tokens: 439
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarb-mcrophages-2020.pdf' (439 tokens)
+[INFO] [CONTEXT] Processing chunk 'Acidosis and immune cells-2018.pdf' - Content length: 1418, Tokens: 343
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis and immune cells-2018.pdf' (343 tokens)
+[INFO] [CONTEXT] Processing chunk 'HCO3- transport in neutrophils-IJMS-2021.pdf' - Content length: 1275, Tokens: 348
+[INFO] [CONTEXT] Included high-relevance chunk from 'HCO3- transport in neutrophils-IJMS-2021.pdf' (348 tokens)
+[INFO] [CONTEXT] Processing chunk 'Acidosis-immune response-2004.pdf' - Content length: 1546, Tokens: 340
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis-immune response-2004.pdf' (340 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarbonate in microbes-Virulence-2025.pdf' - Content length: 1461, Tokens: 412
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarbonate in microbes-Virulence-2025.pdf' (412 tokens)
+[INFO] [CONTEXT] Processing chunk 'Sterile vs non-steril inflammation-2021.pdf' - Content length: 1025, Tokens: 280
+[INFO] [CONTEXT] Included high-relevance chunk from 'Sterile vs non-steril inflammation-2021.pdf' (280 tokens)
+[INFO] [CONTEXT] Processing chunk 'Loxon 2024 review - 2025 outlook_blogpost.pdf' - Content length: 1540, Tokens: 294
+[INFO] [CONTEXT] Included high-relevance chunk from 'Loxon 2024 review - 2025 outlook_blogpost.pdf' (294 tokens)
+[INFO] [CONTEXT] Processing chunk 'Portfolio AI 2024.pdf' - Content length: 1468, Tokens: 718
+[INFO] [CONTEXT] Included high-relevance chunk from 'Portfolio AI 2024.pdf' (718 tokens)
+[INFO] [CONTEXT] Processing chunk 'bartalos_jeno_kompaas_portfolio-181.pdf' - Content length: 1149, Tokens: 428
+[INFO] [CONTEXT] Included high-relevance chunk from 'bartalos_jeno_kompaas_portfolio-181.pdf' (428 tokens)
+[INFO] [CONTEXT] Processing chunk 'ISLP_website.pdf' - Content length: 1413, Tokens: 399
+[INFO] [CONTEXT] Included high-relevance chunk from 'ISLP_website.pdf' (399 tokens)
+[INFO] [CONTEXT] Processing chunk 'Automate the Boring Stuff with Python.pdf' - Content length: 1526, Tokens: 384
+[INFO] [CONTEXT] Included high-relevance chunk from 'Automate the Boring Stuff with Python.pdf' (384 tokens)
+[INFO] [CONTEXT] Specific query: included 12 high-relevance chunks (4819 tokens)
+[INFO] [RAG] Section '1 Soluble Adenylyl Cyclase and Bicarbonate Sensing  ' context from 12 reranked chunks
+[INFO] HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[INFO] [RAG] Generating section: 2 cAMP Pathways in Immune Function
+[INFO] HTTP Request: POST https://api.openai.com/v1/embeddings "HTTP/1.1 200 OK"
+[INFO] [VECTOR] Raw vector chunks: 12
+[INFO] [VECTOR] Retrieved 12 chunks from vector search
+[INFO] Found 12 similar documents using graph search
+[INFO] [GRAPH] Raw graph chunks: 12
+[INFO] [GRAPH] Retrieved 12 chunks from graph search
+[INFO] [RERANK] Deduplicated to 12 unique chunks with valid content
+[INFO] [RERANK] Top 5 chunk scores: [0.966253348817877, 0.9172595447536074, 0.8598389434146808, 0.8424993712300396, 0.8020607325155444]
+[INFO] [CONTEXT] Query analysis - Summary request: False, Specific query: True
+[INFO] [CONTEXT] Query: '2 cAMP Pathways in Immune Function  ' -> Lower: '2 camp pathways in immune function  '
+[INFO] [CONTEXT] Detected specific query - prioritizing high-relevance chunks
+[INFO] [CONTEXT] Processing chunk 'adenylyl cyclase-HCO3-2021.pdf' - Content length: 1410, Tokens: 434
+[INFO] [CONTEXT] Included high-relevance chunk from 'adenylyl cyclase-HCO3-2021.pdf' (434 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarb-mcrophages-2020.pdf' - Content length: 1547, Tokens: 439
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarb-mcrophages-2020.pdf' (439 tokens)
+[INFO] [CONTEXT] Processing chunk 'Sterile vs non-steril inflammation-2021.pdf' - Content length: 1025, Tokens: 280
+[INFO] [CONTEXT] Included high-relevance chunk from 'Sterile vs non-steril inflammation-2021.pdf' (280 tokens)
+[INFO] [CONTEXT] Processing chunk 'Acidosis-immune response-2004.pdf' - Content length: 1546, Tokens: 340
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis-immune response-2004.pdf' (340 tokens)
+[INFO] [CONTEXT] Processing chunk 'Acidosis and immune cells-2018.pdf' - Content length: 1418, Tokens: 343
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis and immune cells-2018.pdf' (343 tokens)
+[INFO] [CONTEXT] Processing chunk 'HCO3- transport in neutrophils-IJMS-2021.pdf' - Content length: 1275, Tokens: 348
+[INFO] [CONTEXT] Included high-relevance chunk from 'HCO3- transport in neutrophils-IJMS-2021.pdf' (348 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarbonate in microbes-Virulence-2025.pdf' - Content length: 1461, Tokens: 412
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarbonate in microbes-Virulence-2025.pdf' (412 tokens)
+[INFO] [CONTEXT] Processing chunk 'Loxon 2024 review - 2025 outlook_blogpost.pdf' - Content length: 1540, Tokens: 294
+[INFO] [CONTEXT] Included high-relevance chunk from 'Loxon 2024 review - 2025 outlook_blogpost.pdf' (294 tokens)
+[INFO] [CONTEXT] Processing chunk 'ISLP_website.pdf' - Content length: 1413, Tokens: 399
+[INFO] [CONTEXT] Included high-relevance chunk from 'ISLP_website.pdf' (399 tokens)
+[INFO] [CONTEXT] Processing chunk 'bartalos_jeno_kompaas_portfolio-181.pdf' - Content length: 1149, Tokens: 428
+[INFO] [CONTEXT] Included high-relevance chunk from 'bartalos_jeno_kompaas_portfolio-181.pdf' (428 tokens)
+[INFO] [CONTEXT] Processing chunk 'Portfolio AI 2024.pdf' - Content length: 1468, Tokens: 718
+[INFO] [CONTEXT] Included high-relevance chunk from 'Portfolio AI 2024.pdf' (718 tokens)
+[INFO] [CONTEXT] Processing chunk 'Automate the Boring Stuff with Python.pdf' - Content length: 1526, Tokens: 384
+[INFO] [CONTEXT] Included high-relevance chunk from 'Automate the Boring Stuff with Python.pdf' (384 tokens)
+[INFO] [CONTEXT] Specific query: included 12 high-relevance chunks (4819 tokens)
+[INFO] [RAG] Section '2 cAMP Pathways in Immune Function  ' context from 12 reranked chunks
+[INFO] HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[INFO] [RAG] Generating section: 3 Interaction with Other Signaling Molecules
+[INFO] HTTP Request: POST https://api.openai.com/v1/embeddings "HTTP/1.1 200 OK"
+[INFO] [VECTOR] Raw vector chunks: 12
+[INFO] [VECTOR] Retrieved 12 chunks from vector search
+[INFO] Found 12 similar documents using graph search
+[INFO] [GRAPH] Raw graph chunks: 12
+[INFO] [GRAPH] Retrieved 12 chunks from graph search
+[INFO] [RERANK] Deduplicated to 12 unique chunks with valid content
+[INFO] [RERANK] Top 5 chunk scores: [0.825574737946951, 0.8134386076542931, 0.73625677781277, 0.7326039040397901, 0.7306715426778078]
+[INFO] [CONTEXT] Query analysis - Summary request: False, Specific query: True
+[INFO] [CONTEXT] Query: '3 Interaction with Other Signaling Molecules  ' -> Lower: '3 interaction with other signaling molecules  '
+[INFO] [CONTEXT] Detected specific query - prioritizing high-relevance chunks
+[INFO] [CONTEXT] Processing chunk 'Bicarb-mcrophages-2020.pdf' - Content length: 1547, Tokens: 439
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarb-mcrophages-2020.pdf' (439 tokens)
+[INFO] [CONTEXT] Processing chunk 'adenylyl cyclase-HCO3-2021.pdf' - Content length: 1410, Tokens: 434
+[INFO] [CONTEXT] Included high-relevance chunk from 'adenylyl cyclase-HCO3-2021.pdf' (434 tokens)
+[INFO] [CONTEXT] Processing chunk 'Acidosis-immune response-2004.pdf' - Content length: 1546, Tokens: 340
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis-immune response-2004.pdf' (340 tokens)
+[INFO] [CONTEXT] Processing chunk 'Sterile vs non-steril inflammation-2021.pdf' - Content length: 1025, Tokens: 280
+[INFO] [CONTEXT] Included high-relevance chunk from 'Sterile vs non-steril inflammation-2021.pdf' (280 tokens)
+[INFO] [CONTEXT] Processing chunk 'Acidosis and immune cells-2018.pdf' - Content length: 1418, Tokens: 343
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis and immune cells-2018.pdf' (343 tokens)
+[INFO] [CONTEXT] Processing chunk 'HCO3- transport in neutrophils-IJMS-2021.pdf' - Content length: 1275, Tokens: 348
+[INFO] [CONTEXT] Included high-relevance chunk from 'HCO3- transport in neutrophils-IJMS-2021.pdf' (348 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarbonate in microbes-Virulence-2025.pdf' - Content length: 1461, Tokens: 412
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarbonate in microbes-Virulence-2025.pdf' (412 tokens)
+[INFO] [CONTEXT] Processing chunk 'bartalos_jeno_kompaas_portfolio-181.pdf' - Content length: 1149, Tokens: 428
+[INFO] [CONTEXT] Included high-relevance chunk from 'bartalos_jeno_kompaas_portfolio-181.pdf' (428 tokens)
+[INFO] [CONTEXT] Processing chunk 'ISLP_website.pdf' - Content length: 1413, Tokens: 399
+[INFO] [CONTEXT] Included high-relevance chunk from 'ISLP_website.pdf' (399 tokens)
+[INFO] [CONTEXT] Processing chunk 'Loxon 2024 review - 2025 outlook_blogpost.pdf' - Content length: 1540, Tokens: 294
+[INFO] [CONTEXT] Included high-relevance chunk from 'Loxon 2024 review - 2025 outlook_blogpost.pdf' (294 tokens)
+[INFO] [CONTEXT] Processing chunk 'Automate the Boring Stuff with Python.pdf' - Content length: 1526, Tokens: 384
+[INFO] [CONTEXT] Included high-relevance chunk from 'Automate the Boring Stuff with Python.pdf' (384 tokens)
+[INFO] [CONTEXT] Processing chunk 'Portfolio AI 2024.pdf' - Content length: 1468, Tokens: 718
+[INFO] [CONTEXT] Included high-relevance chunk from 'Portfolio AI 2024.pdf' (718 tokens)
+[INFO] [CONTEXT] Specific query: included 12 high-relevance chunks (4819 tokens)
+[INFO] [RAG] Section '3 Interaction with Other Signaling Molecules  ' context from 12 reranked chunks
+[INFO] HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[INFO] [RAG] Generating section: Implications of Acidosis in Critical Illness
+[INFO] HTTP Request: POST https://api.openai.com/v1/embeddings "HTTP/1.1 200 OK"
+[INFO] [VECTOR] Raw vector chunks: 12
+[INFO] [VECTOR] Retrieved 12 chunks from vector search
+[INFO] Found 12 similar documents using graph search
+[INFO] [GRAPH] Raw graph chunks: 12
+[INFO] [GRAPH] Retrieved 12 chunks from graph search
+[INFO] [RERANK] Deduplicated to 12 unique chunks with valid content
+[INFO] [RERANK] Top 5 chunk scores: [0.9476657539727704, 0.9276785933421998, 0.8208358193649256, 0.7343979494199185, 0.7036273186329325]
+[INFO] [CONTEXT] Query analysis - Summary request: False, Specific query: True
+[INFO] [CONTEXT] Query: 'Implications of Acidosis in Critical Illness  ' -> Lower: 'implications of acidosis in critical illness  '
+[INFO] [CONTEXT] Detected specific query - prioritizing high-relevance chunks
+[INFO] [CONTEXT] Processing chunk 'Acidosis-immune response-2004.pdf' - Content length: 1546, Tokens: 340
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis-immune response-2004.pdf' (340 tokens)
+[INFO] [CONTEXT] Processing chunk 'Acidosis and immune cells-2018.pdf' - Content length: 1418, Tokens: 343
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis and immune cells-2018.pdf' (343 tokens)
+[INFO] [CONTEXT] Processing chunk 'HCO3- transport in neutrophils-IJMS-2021.pdf' - Content length: 1275, Tokens: 348
+[INFO] [CONTEXT] Included high-relevance chunk from 'HCO3- transport in neutrophils-IJMS-2021.pdf' (348 tokens)
+[INFO] [CONTEXT] Processing chunk 'adenylyl cyclase-HCO3-2021.pdf' - Content length: 1410, Tokens: 434
+[INFO] [CONTEXT] Included high-relevance chunk from 'adenylyl cyclase-HCO3-2021.pdf' (434 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarb-mcrophages-2020.pdf' - Content length: 1547, Tokens: 439
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarb-mcrophages-2020.pdf' (439 tokens)
+[INFO] [CONTEXT] Processing chunk 'Sterile vs non-steril inflammation-2021.pdf' - Content length: 1025, Tokens: 280
+[INFO] [CONTEXT] Included high-relevance chunk from 'Sterile vs non-steril inflammation-2021.pdf' (280 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarbonate in microbes-Virulence-2025.pdf' - Content length: 1461, Tokens: 412
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarbonate in microbes-Virulence-2025.pdf' (412 tokens)
+[INFO] [CONTEXT] Processing chunk 'Loxon 2024 review - 2025 outlook_blogpost.pdf' - Content length: 1540, Tokens: 294
+[INFO] [CONTEXT] Included high-relevance chunk from 'Loxon 2024 review - 2025 outlook_blogpost.pdf' (294 tokens)
+[INFO] [CONTEXT] Processing chunk 'ISLP_website.pdf' - Content length: 1413, Tokens: 399
+[INFO] [CONTEXT] Included high-relevance chunk from 'ISLP_website.pdf' (399 tokens)
+[INFO] [CONTEXT] Processing chunk 'Automate the Boring Stuff with Python.pdf' - Content length: 1526, Tokens: 384
+[INFO] [CONTEXT] Included high-relevance chunk from 'Automate the Boring Stuff with Python.pdf' (384 tokens)
+[INFO] [CONTEXT] Processing chunk 'bartalos_jeno_kompaas_portfolio-181.pdf' - Content length: 1149, Tokens: 428
+[INFO] [CONTEXT] Included high-relevance chunk from 'bartalos_jeno_kompaas_portfolio-181.pdf' (428 tokens)
+[INFO] [CONTEXT] Processing chunk 'Portfolio AI 2024.pdf' - Content length: 1468, Tokens: 718
+[INFO] [CONTEXT] Included high-relevance chunk from 'Portfolio AI 2024.pdf' (718 tokens)
+[INFO] [CONTEXT] Specific query: included 12 high-relevance chunks (4819 tokens)
+[INFO] [RAG] Section 'Implications of Acidosis in Critical Illness  ' context from 12 reranked chunks
+[INFO] HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[INFO] [RAG] Generating section: 1 Acidosis and Multiple Organ Failure
+[INFO] HTTP Request: POST https://api.openai.com/v1/embeddings "HTTP/1.1 200 OK"
+[INFO] [VECTOR] Raw vector chunks: 12
+[INFO] [VECTOR] Retrieved 12 chunks from vector search
+[INFO] Found 12 similar documents using graph search
+[INFO] [GRAPH] Raw graph chunks: 12
+[INFO] [GRAPH] Retrieved 12 chunks from graph search
+[INFO] [RERANK] Deduplicated to 12 unique chunks with valid content
+[INFO] [RERANK] Top 5 chunk scores: [0.9263098326462285, 0.852627797732781, 0.7999056449637519, 0.7659218475917626, 0.6859945815066838]
+[INFO] [CONTEXT] Query analysis - Summary request: False, Specific query: True
+[INFO] [CONTEXT] Query: '1 Acidosis and Multiple Organ Failure  ' -> Lower: '1 acidosis and multiple organ failure  '
+[INFO] [CONTEXT] Detected specific query - prioritizing high-relevance chunks
+[INFO] [CONTEXT] Processing chunk 'Acidosis-immune response-2004.pdf' - Content length: 1546, Tokens: 340
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis-immune response-2004.pdf' (340 tokens)
+[INFO] [CONTEXT] Processing chunk 'Acidosis and immune cells-2018.pdf' - Content length: 1418, Tokens: 343
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis and immune cells-2018.pdf' (343 tokens)
+[INFO] [CONTEXT] Processing chunk 'HCO3- transport in neutrophils-IJMS-2021.pdf' - Content length: 1275, Tokens: 348
+[INFO] [CONTEXT] Included high-relevance chunk from 'HCO3- transport in neutrophils-IJMS-2021.pdf' (348 tokens)
+[INFO] [CONTEXT] Processing chunk 'adenylyl cyclase-HCO3-2021.pdf' - Content length: 1410, Tokens: 434
+[INFO] [CONTEXT] Included high-relevance chunk from 'adenylyl cyclase-HCO3-2021.pdf' (434 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarb-mcrophages-2020.pdf' - Content length: 1547, Tokens: 439
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarb-mcrophages-2020.pdf' (439 tokens)
+[INFO] [CONTEXT] Processing chunk 'Sterile vs non-steril inflammation-2021.pdf' - Content length: 1025, Tokens: 280
+[INFO] [CONTEXT] Included high-relevance chunk from 'Sterile vs non-steril inflammation-2021.pdf' (280 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarbonate in microbes-Virulence-2025.pdf' - Content length: 1461, Tokens: 412
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarbonate in microbes-Virulence-2025.pdf' (412 tokens)
+[INFO] [CONTEXT] Processing chunk 'ISLP_website.pdf' - Content length: 1413, Tokens: 399
+[INFO] [CONTEXT] Included high-relevance chunk from 'ISLP_website.pdf' (399 tokens)
+[INFO] [CONTEXT] Processing chunk 'Loxon 2024 review - 2025 outlook_blogpost.pdf' - Content length: 1540, Tokens: 294
+[INFO] [CONTEXT] Included high-relevance chunk from 'Loxon 2024 review - 2025 outlook_blogpost.pdf' (294 tokens)
+[INFO] [CONTEXT] Processing chunk 'Portfolio AI 2024.pdf' - Content length: 1468, Tokens: 718
+[INFO] [CONTEXT] Included high-relevance chunk from 'Portfolio AI 2024.pdf' (718 tokens)
+[INFO] [CONTEXT] Processing chunk 'Automate the Boring Stuff with Python.pdf' - Content length: 1526, Tokens: 384
+[INFO] [CONTEXT] Included high-relevance chunk from 'Automate the Boring Stuff with Python.pdf' (384 tokens)
+[INFO] [CONTEXT] Processing chunk 'bartalos_jeno_kompaas_portfolio-181.pdf' - Content length: 1149, Tokens: 428
+[INFO] [CONTEXT] Included high-relevance chunk from 'bartalos_jeno_kompaas_portfolio-181.pdf' (428 tokens)
+[INFO] [CONTEXT] Specific query: included 12 high-relevance chunks (4819 tokens)
+[INFO] [RAG] Section '1 Acidosis and Multiple Organ Failure  ' context from 12 reranked chunks
+[INFO] HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[INFO] [RAG] Generating section: 2 Systemic Inflammation and Organ Injury
+[INFO] HTTP Request: POST https://api.openai.com/v1/embeddings "HTTP/1.1 200 OK"
+[INFO] [VECTOR] Raw vector chunks: 12
+[INFO] [VECTOR] Retrieved 12 chunks from vector search
+[INFO] Found 12 similar documents using graph search
+[INFO] [GRAPH] Raw graph chunks: 12
+[INFO] [GRAPH] Retrieved 12 chunks from graph search
+[INFO] [RERANK] Deduplicated to 12 unique chunks with valid content
+[INFO] [RERANK] Top 5 chunk scores: [0.9260225431203488, 0.8204621842881912, 0.8118278418748751, 0.7657588639066764, 0.7399448561266042]
+[INFO] [CONTEXT] Query analysis - Summary request: False, Specific query: True
+[INFO] [CONTEXT] Query: '2 Systemic Inflammation and Organ Injury  ' -> Lower: '2 systemic inflammation and organ injury  '
+[INFO] [CONTEXT] Detected specific query - prioritizing high-relevance chunks
+[INFO] [CONTEXT] Processing chunk 'Acidosis-immune response-2004.pdf' - Content length: 1546, Tokens: 340
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis-immune response-2004.pdf' (340 tokens)
+[INFO] [CONTEXT] Processing chunk 'Sterile vs non-steril inflammation-2021.pdf' - Content length: 1025, Tokens: 280
+[INFO] [CONTEXT] Included high-relevance chunk from 'Sterile vs non-steril inflammation-2021.pdf' (280 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarb-mcrophages-2020.pdf' - Content length: 1547, Tokens: 439
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarb-mcrophages-2020.pdf' (439 tokens)
+[INFO] [CONTEXT] Processing chunk 'adenylyl cyclase-HCO3-2021.pdf' - Content length: 1410, Tokens: 434
+[INFO] [CONTEXT] Included high-relevance chunk from 'adenylyl cyclase-HCO3-2021.pdf' (434 tokens)
+[INFO] [CONTEXT] Processing chunk 'Acidosis and immune cells-2018.pdf' - Content length: 1418, Tokens: 343
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis and immune cells-2018.pdf' (343 tokens)
+[INFO] [CONTEXT] Processing chunk 'HCO3- transport in neutrophils-IJMS-2021.pdf' - Content length: 1275, Tokens: 348
+[INFO] [CONTEXT] Included high-relevance chunk from 'HCO3- transport in neutrophils-IJMS-2021.pdf' (348 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarbonate in microbes-Virulence-2025.pdf' - Content length: 1461, Tokens: 412
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarbonate in microbes-Virulence-2025.pdf' (412 tokens)
+[INFO] [CONTEXT] Processing chunk 'Loxon 2024 review - 2025 outlook_blogpost.pdf' - Content length: 1540, Tokens: 294
+[INFO] [CONTEXT] Included high-relevance chunk from 'Loxon 2024 review - 2025 outlook_blogpost.pdf' (294 tokens)
+[INFO] [CONTEXT] Processing chunk 'ISLP_website.pdf' - Content length: 1413, Tokens: 399
+[INFO] [CONTEXT] Included high-relevance chunk from 'ISLP_website.pdf' (399 tokens)
+[INFO] [CONTEXT] Processing chunk 'Automate the Boring Stuff with Python.pdf' - Content length: 1526, Tokens: 384
+[INFO] [CONTEXT] Included high-relevance chunk from 'Automate the Boring Stuff with Python.pdf' (384 tokens)
+[INFO] [CONTEXT] Processing chunk 'Portfolio AI 2024.pdf' - Content length: 1468, Tokens: 718
+[INFO] [CONTEXT] Included high-relevance chunk from 'Portfolio AI 2024.pdf' (718 tokens)
+[INFO] [CONTEXT] Processing chunk 'bartalos_jeno_kompaas_portfolio-181.pdf' - Content length: 1149, Tokens: 428
+[INFO] [CONTEXT] Included high-relevance chunk from 'bartalos_jeno_kompaas_portfolio-181.pdf' (428 tokens)
+[INFO] [CONTEXT] Specific query: included 12 high-relevance chunks (4819 tokens)
+[INFO] [RAG] Section '2 Systemic Inflammation and Organ Injury  ' context from 12 reranked chunks
+[INFO] HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[INFO] [RAG] Generating section: 3 Therapeutic Approaches to Manage Acidosis
+[INFO] HTTP Request: POST https://api.openai.com/v1/embeddings "HTTP/1.1 200 OK"
+[INFO] [VECTOR] Raw vector chunks: 12
+[INFO] [VECTOR] Retrieved 12 chunks from vector search
+[INFO] Found 12 similar documents using graph search
+[INFO] [GRAPH] Raw graph chunks: 12
+[INFO] [GRAPH] Retrieved 12 chunks from graph search
+[INFO] [RERANK] Deduplicated to 12 unique chunks with valid content
+[INFO] [RERANK] Top 5 chunk scores: [0.9134109099128569, 0.8150497116019892, 0.7649880171750173, 0.7477069056561133, 0.6920433287823753]
+[INFO] [CONTEXT] Query analysis - Summary request: False, Specific query: True
+[INFO] [CONTEXT] Query: '3 Therapeutic Approaches to Manage Acidosis  ' -> Lower: '3 therapeutic approaches to manage acidosis  '
+[INFO] [CONTEXT] Detected specific query - prioritizing high-relevance chunks
+[INFO] [CONTEXT] Processing chunk 'Acidosis and immune cells-2018.pdf' - Content length: 1418, Tokens: 343
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis and immune cells-2018.pdf' (343 tokens)
+[INFO] [CONTEXT] Processing chunk 'HCO3- transport in neutrophils-IJMS-2021.pdf' - Content length: 1275, Tokens: 348
+[INFO] [CONTEXT] Included high-relevance chunk from 'HCO3- transport in neutrophils-IJMS-2021.pdf' (348 tokens)
+[INFO] [CONTEXT] Processing chunk 'Acidosis-immune response-2004.pdf' - Content length: 1546, Tokens: 340
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis-immune response-2004.pdf' (340 tokens)
+[INFO] [CONTEXT] Processing chunk 'adenylyl cyclase-HCO3-2021.pdf' - Content length: 1410, Tokens: 434
+[INFO] [CONTEXT] Included high-relevance chunk from 'adenylyl cyclase-HCO3-2021.pdf' (434 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarb-mcrophages-2020.pdf' - Content length: 1547, Tokens: 439
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarb-mcrophages-2020.pdf' (439 tokens)
+[INFO] [CONTEXT] Processing chunk 'Loxon 2024 review - 2025 outlook_blogpost.pdf' - Content length: 1540, Tokens: 294
+[INFO] [CONTEXT] Included high-relevance chunk from 'Loxon 2024 review - 2025 outlook_blogpost.pdf' (294 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarbonate in microbes-Virulence-2025.pdf' - Content length: 1461, Tokens: 412
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarbonate in microbes-Virulence-2025.pdf' (412 tokens)
+[INFO] [CONTEXT] Processing chunk 'Sterile vs non-steril inflammation-2021.pdf' - Content length: 1025, Tokens: 280
+[INFO] [CONTEXT] Included high-relevance chunk from 'Sterile vs non-steril inflammation-2021.pdf' (280 tokens)
+[INFO] [CONTEXT] Processing chunk 'bartalos_jeno_kompaas_portfolio-181.pdf' - Content length: 1149, Tokens: 428
+[INFO] [CONTEXT] Included high-relevance chunk from 'bartalos_jeno_kompaas_portfolio-181.pdf' (428 tokens)
+[INFO] [CONTEXT] Processing chunk 'ISLP_website.pdf' - Content length: 1413, Tokens: 399
+[INFO] [CONTEXT] Included high-relevance chunk from 'ISLP_website.pdf' (399 tokens)
+[INFO] [CONTEXT] Processing chunk 'Automate the Boring Stuff with Python.pdf' - Content length: 1526, Tokens: 384
+[INFO] [CONTEXT] Included high-relevance chunk from 'Automate the Boring Stuff with Python.pdf' (384 tokens)
+[INFO] [CONTEXT] Processing chunk 'Portfolio AI 2024.pdf' - Content length: 1468, Tokens: 718
+[INFO] [CONTEXT] Included high-relevance chunk from 'Portfolio AI 2024.pdf' (718 tokens)
+[INFO] [CONTEXT] Specific query: included 12 high-relevance chunks (4819 tokens)
+[INFO] [RAG] Section '3 Therapeutic Approaches to Manage Acidosis  ' context from 12 reranked chunks
+[INFO] HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[INFO] [RAG] Generating section: Sterile vs. Non-Sterile Inflammation
+[INFO] HTTP Request: POST https://api.openai.com/v1/embeddings "HTTP/1.1 200 OK"
+[INFO] [VECTOR] Raw vector chunks: 12
+[INFO] [VECTOR] Retrieved 12 chunks from vector search
+[INFO] Found 12 similar documents using graph search
+[INFO] [GRAPH] Raw graph chunks: 12
+[INFO] [GRAPH] Retrieved 12 chunks from graph search
+[INFO] [RERANK] Deduplicated to 12 unique chunks with valid content
+[INFO] [RERANK] Top 5 chunk scores: [0.7669584122370932, 0.7219033561352223, 0.6966397633891571, 0.6223859131967977, 0.6072158636189291]
+[INFO] [CONTEXT] Query analysis - Summary request: False, Specific query: True
+[INFO] [CONTEXT] Query: 'Sterile vs. Non-Sterile Inflammation  ' -> Lower: 'sterile vs. non-sterile inflammation  '
+[INFO] [CONTEXT] Detected specific query - prioritizing high-relevance chunks
+[INFO] [CONTEXT] Processing chunk 'Sterile vs non-steril inflammation-2021.pdf' - Content length: 1025, Tokens: 280
+[INFO] [CONTEXT] Included high-relevance chunk from 'Sterile vs non-steril inflammation-2021.pdf' (280 tokens)
+[INFO] [CONTEXT] Processing chunk 'Acidosis-immune response-2004.pdf' - Content length: 1546, Tokens: 340
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis-immune response-2004.pdf' (340 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarb-mcrophages-2020.pdf' - Content length: 1547, Tokens: 439
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarb-mcrophages-2020.pdf' (439 tokens)
+[INFO] [CONTEXT] Processing chunk 'Acidosis and immune cells-2018.pdf' - Content length: 1418, Tokens: 343
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis and immune cells-2018.pdf' (343 tokens)
+[INFO] [CONTEXT] Processing chunk 'adenylyl cyclase-HCO3-2021.pdf' - Content length: 1410, Tokens: 434
+[INFO] [CONTEXT] Included high-relevance chunk from 'adenylyl cyclase-HCO3-2021.pdf' (434 tokens)
+[INFO] [CONTEXT] Processing chunk 'HCO3- transport in neutrophils-IJMS-2021.pdf' - Content length: 1275, Tokens: 348
+[INFO] [CONTEXT] Included high-relevance chunk from 'HCO3- transport in neutrophils-IJMS-2021.pdf' (348 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarbonate in microbes-Virulence-2025.pdf' - Content length: 1461, Tokens: 412
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarbonate in microbes-Virulence-2025.pdf' (412 tokens)
+[INFO] [CONTEXT] Processing chunk 'ISLP_website.pdf' - Content length: 1413, Tokens: 399
+[INFO] [CONTEXT] Included high-relevance chunk from 'ISLP_website.pdf' (399 tokens)
+[INFO] [CONTEXT] Processing chunk 'bartalos_jeno_kompaas_portfolio-181.pdf' - Content length: 1149, Tokens: 428
+[INFO] [CONTEXT] Included high-relevance chunk from 'bartalos_jeno_kompaas_portfolio-181.pdf' (428 tokens)
+[INFO] [CONTEXT] Processing chunk 'Loxon 2024 review - 2025 outlook_blogpost.pdf' - Content length: 1540, Tokens: 294
+[INFO] [CONTEXT] Included high-relevance chunk from 'Loxon 2024 review - 2025 outlook_blogpost.pdf' (294 tokens)
+[INFO] [CONTEXT] Processing chunk 'Automate the Boring Stuff with Python.pdf' - Content length: 1526, Tokens: 384
+[INFO] [CONTEXT] Included high-relevance chunk from 'Automate the Boring Stuff with Python.pdf' (384 tokens)
+[INFO] [CONTEXT] Processing chunk 'Portfolio AI 2024.pdf' - Content length: 1468, Tokens: 718
+[INFO] [CONTEXT] Included high-relevance chunk from 'Portfolio AI 2024.pdf' (718 tokens)
+[INFO] [CONTEXT] Specific query: included 12 high-relevance chunks (4819 tokens)
+[INFO] [RAG] Section 'Sterile vs. Non-Sterile Inflammation  ' context from 12 reranked chunks
+[INFO] HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[INFO] [RAG] Generating section: 1 Definitions and Differences
+[INFO] HTTP Request: POST https://api.openai.com/v1/embeddings "HTTP/1.1 200 OK"
+[INFO] [VECTOR] Raw vector chunks: 12
+[INFO] [VECTOR] Retrieved 12 chunks from vector search
+[INFO] Found 12 similar documents using graph search
+[INFO] [GRAPH] Raw graph chunks: 12
+[INFO] [GRAPH] Retrieved 12 chunks from graph search
+[INFO] [RERANK] Deduplicated to 12 unique chunks with valid content
+[INFO] [RERANK] Top 5 chunk scores: [0.6875537727434026, 0.6516405770666619, 0.6353437707914441, 0.6147696274022151, 0.6133486464695841]
+[INFO] [CONTEXT] Query analysis - Summary request: False, Specific query: True
+[INFO] [CONTEXT] Query: '1 Definitions and Differences  ' -> Lower: '1 definitions and differences  '
+[INFO] [CONTEXT] Detected specific query - prioritizing high-relevance chunks
+[INFO] [CONTEXT] Processing chunk 'ISLP_website.pdf' - Content length: 1413, Tokens: 399
+[INFO] [CONTEXT] Included high-relevance chunk from 'ISLP_website.pdf' (399 tokens)
+[INFO] [CONTEXT] Processing chunk 'adenylyl cyclase-HCO3-2021.pdf' - Content length: 1410, Tokens: 434
+[INFO] [CONTEXT] Included high-relevance chunk from 'adenylyl cyclase-HCO3-2021.pdf' (434 tokens)
+[INFO] [CONTEXT] Processing chunk 'HCO3- transport in neutrophils-IJMS-2021.pdf' - Content length: 1275, Tokens: 348
+[INFO] [CONTEXT] Included high-relevance chunk from 'HCO3- transport in neutrophils-IJMS-2021.pdf' (348 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarbonate in microbes-Virulence-2025.pdf' - Content length: 1461, Tokens: 412
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarbonate in microbes-Virulence-2025.pdf' (412 tokens)
+[INFO] [CONTEXT] Processing chunk 'Acidosis-immune response-2004.pdf' - Content length: 1546, Tokens: 340
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis-immune response-2004.pdf' (340 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarb-mcrophages-2020.pdf' - Content length: 1547, Tokens: 439
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarb-mcrophages-2020.pdf' (439 tokens)
+[INFO] [CONTEXT] Processing chunk 'Sterile vs non-steril inflammation-2021.pdf' - Content length: 1025, Tokens: 280
+[INFO] [CONTEXT] Included high-relevance chunk from 'Sterile vs non-steril inflammation-2021.pdf' (280 tokens)
+[INFO] [CONTEXT] Processing chunk 'Acidosis and immune cells-2018.pdf' - Content length: 1418, Tokens: 343
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis and immune cells-2018.pdf' (343 tokens)
+[INFO] [CONTEXT] Processing chunk 'Loxon 2024 review - 2025 outlook_blogpost.pdf' - Content length: 1540, Tokens: 294
+[INFO] [CONTEXT] Included high-relevance chunk from 'Loxon 2024 review - 2025 outlook_blogpost.pdf' (294 tokens)
+[INFO] [CONTEXT] Processing chunk 'Portfolio AI 2024.pdf' - Content length: 1468, Tokens: 718
+[INFO] [CONTEXT] Included high-relevance chunk from 'Portfolio AI 2024.pdf' (718 tokens)
+[INFO] [CONTEXT] Processing chunk 'Automate the Boring Stuff with Python.pdf' - Content length: 1526, Tokens: 384
+[INFO] [CONTEXT] Included high-relevance chunk from 'Automate the Boring Stuff with Python.pdf' (384 tokens)
+[INFO] [CONTEXT] Processing chunk 'bartalos_jeno_kompaas_portfolio-181.pdf' - Content length: 1149, Tokens: 428
+[INFO] [CONTEXT] Included high-relevance chunk from 'bartalos_jeno_kompaas_portfolio-181.pdf' (428 tokens)
+[INFO] [CONTEXT] Specific query: included 12 high-relevance chunks (4819 tokens)
+[INFO] [RAG] Section '1 Definitions and Differences  ' context from 12 reranked chunks
+[INFO] HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[INFO] [RAG] Generating section: 2 Implications for Reproductive Health
+[INFO] HTTP Request: POST https://api.openai.com/v1/embeddings "HTTP/1.1 200 OK"
+[INFO] [VECTOR] Raw vector chunks: 12
+[INFO] [VECTOR] Retrieved 12 chunks from vector search
+[INFO] Found 12 similar documents using graph search
+[INFO] [GRAPH] Raw graph chunks: 12
+[INFO] [GRAPH] Retrieved 12 chunks from graph search
+[INFO] [RERANK] Deduplicated to 12 unique chunks with valid content
+[INFO] [RERANK] Top 5 chunk scores: [0.7550830229868717, 0.6667154677424507, 0.6510737721222634, 0.6504523984885002, 0.6262417560917606]
+[INFO] [CONTEXT] Query analysis - Summary request: False, Specific query: True
+[INFO] [CONTEXT] Query: '2 Implications for Reproductive Health  ' -> Lower: '2 implications for reproductive health  '
+[INFO] [CONTEXT] Detected specific query - prioritizing high-relevance chunks
+[INFO] [CONTEXT] Processing chunk 'HCO3- transport in neutrophils-IJMS-2021.pdf' - Content length: 1275, Tokens: 348
+[INFO] [CONTEXT] Included high-relevance chunk from 'HCO3- transport in neutrophils-IJMS-2021.pdf' (348 tokens)
+[INFO] [CONTEXT] Processing chunk 'Acidosis-immune response-2004.pdf' - Content length: 1546, Tokens: 340
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis-immune response-2004.pdf' (340 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarbonate in microbes-Virulence-2025.pdf' - Content length: 1461, Tokens: 412
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarbonate in microbes-Virulence-2025.pdf' (412 tokens)
+[INFO] [CONTEXT] Processing chunk 'Sterile vs non-steril inflammation-2021.pdf' - Content length: 1025, Tokens: 280
+[INFO] [CONTEXT] Included high-relevance chunk from 'Sterile vs non-steril inflammation-2021.pdf' (280 tokens)
+[INFO] [CONTEXT] Processing chunk 'adenylyl cyclase-HCO3-2021.pdf' - Content length: 1410, Tokens: 434
+[INFO] [CONTEXT] Included high-relevance chunk from 'adenylyl cyclase-HCO3-2021.pdf' (434 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarb-mcrophages-2020.pdf' - Content length: 1547, Tokens: 439
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarb-mcrophages-2020.pdf' (439 tokens)
+[INFO] [CONTEXT] Processing chunk 'Loxon 2024 review - 2025 outlook_blogpost.pdf' - Content length: 1540, Tokens: 294
+[INFO] [CONTEXT] Included high-relevance chunk from 'Loxon 2024 review - 2025 outlook_blogpost.pdf' (294 tokens)
+[INFO] [CONTEXT] Processing chunk 'Acidosis and immune cells-2018.pdf' - Content length: 1418, Tokens: 343
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis and immune cells-2018.pdf' (343 tokens)
+[INFO] [CONTEXT] Processing chunk 'ISLP_website.pdf' - Content length: 1413, Tokens: 399
+[INFO] [CONTEXT] Included high-relevance chunk from 'ISLP_website.pdf' (399 tokens)
+[INFO] [CONTEXT] Processing chunk 'bartalos_jeno_kompaas_portfolio-181.pdf' - Content length: 1149, Tokens: 428
+[INFO] [CONTEXT] Included high-relevance chunk from 'bartalos_jeno_kompaas_portfolio-181.pdf' (428 tokens)
+[INFO] [CONTEXT] Processing chunk 'Automate the Boring Stuff with Python.pdf' - Content length: 1526, Tokens: 384
+[INFO] [CONTEXT] Included high-relevance chunk from 'Automate the Boring Stuff with Python.pdf' (384 tokens)
+[INFO] [CONTEXT] Processing chunk 'Portfolio AI 2024.pdf' - Content length: 1468, Tokens: 718
+[INFO] [CONTEXT] Included high-relevance chunk from 'Portfolio AI 2024.pdf' (718 tokens)
+[INFO] [CONTEXT] Specific query: included 12 high-relevance chunks (4819 tokens)
+[INFO] [RAG] Section '2 Implications for Reproductive Health  ' context from 12 reranked chunks
+[INFO] HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[INFO] [RAG] Generating section: 3 Inflammatory Response in Non-Infectious Conditions
+[INFO] HTTP Request: POST https://api.openai.com/v1/embeddings "HTTP/1.1 200 OK"
+[INFO] [VECTOR] Raw vector chunks: 12
+[INFO] [VECTOR] Retrieved 12 chunks from vector search
+[INFO] Found 12 similar documents using graph search
+[INFO] [GRAPH] Raw graph chunks: 12
+[INFO] [GRAPH] Retrieved 12 chunks from graph search
+[INFO] [RERANK] Deduplicated to 12 unique chunks with valid content
+[INFO] [RERANK] Top 5 chunk scores: [0.9028334482977227, 0.859509858871167, 0.8555932334071993, 0.7737729198249694, 0.7734892689705166]
+[INFO] [CONTEXT] Query analysis - Summary request: False, Specific query: True
+[INFO] [CONTEXT] Query: '3 Inflammatory Response in Non-Infectious Conditions  ' -> Lower: '3 inflammatory response in non-infectious conditions  '
+[INFO] [CONTEXT] Detected specific query - prioritizing high-relevance chunks
+[INFO] [CONTEXT] Processing chunk 'Bicarb-mcrophages-2020.pdf' - Content length: 1547, Tokens: 439
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarb-mcrophages-2020.pdf' (439 tokens)
+[INFO] [CONTEXT] Processing chunk 'Acidosis-immune response-2004.pdf' - Content length: 1546, Tokens: 340
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis-immune response-2004.pdf' (340 tokens)
+[INFO] [CONTEXT] Processing chunk 'Sterile vs non-steril inflammation-2021.pdf' - Content length: 1025, Tokens: 280
+[INFO] [CONTEXT] Included high-relevance chunk from 'Sterile vs non-steril inflammation-2021.pdf' (280 tokens)
+[INFO] [CONTEXT] Processing chunk 'Acidosis and immune cells-2018.pdf' - Content length: 1418, Tokens: 343
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis and immune cells-2018.pdf' (343 tokens)
+[INFO] [CONTEXT] Processing chunk 'adenylyl cyclase-HCO3-2021.pdf' - Content length: 1410, Tokens: 434
+[INFO] [CONTEXT] Included high-relevance chunk from 'adenylyl cyclase-HCO3-2021.pdf' (434 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarbonate in microbes-Virulence-2025.pdf' - Content length: 1461, Tokens: 412
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarbonate in microbes-Virulence-2025.pdf' (412 tokens)
+[INFO] [CONTEXT] Processing chunk 'HCO3- transport in neutrophils-IJMS-2021.pdf' - Content length: 1275, Tokens: 348
+[INFO] [CONTEXT] Included high-relevance chunk from 'HCO3- transport in neutrophils-IJMS-2021.pdf' (348 tokens)
+[INFO] [CONTEXT] Processing chunk 'ISLP_website.pdf' - Content length: 1413, Tokens: 399
+[INFO] [CONTEXT] Included high-relevance chunk from 'ISLP_website.pdf' (399 tokens)
+[INFO] [CONTEXT] Processing chunk 'Loxon 2024 review - 2025 outlook_blogpost.pdf' - Content length: 1540, Tokens: 294
+[INFO] [CONTEXT] Included high-relevance chunk from 'Loxon 2024 review - 2025 outlook_blogpost.pdf' (294 tokens)
+[INFO] [CONTEXT] Processing chunk 'Automate the Boring Stuff with Python.pdf' - Content length: 1526, Tokens: 384
+[INFO] [CONTEXT] Included high-relevance chunk from 'Automate the Boring Stuff with Python.pdf' (384 tokens)
+[INFO] [CONTEXT] Processing chunk 'bartalos_jeno_kompaas_portfolio-181.pdf' - Content length: 1149, Tokens: 428
+[INFO] [CONTEXT] Included high-relevance chunk from 'bartalos_jeno_kompaas_portfolio-181.pdf' (428 tokens)
+[INFO] [CONTEXT] Processing chunk 'Portfolio AI 2024.pdf' - Content length: 1468, Tokens: 718
+[INFO] [CONTEXT] Included high-relevance chunk from 'Portfolio AI 2024.pdf' (718 tokens)
+[INFO] [CONTEXT] Specific query: included 12 high-relevance chunks (4819 tokens)
+[INFO] [RAG] Section '3 Inflammatory Response in Non-Infectious Conditions  ' context from 12 reranked chunks
+[INFO] HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[INFO] [RAG] Generating section: Conclusion
+[INFO] HTTP Request: POST https://api.openai.com/v1/embeddings "HTTP/1.1 200 OK"
+[INFO] [VECTOR] Raw vector chunks: 12
+[INFO] [VECTOR] Retrieved 12 chunks from vector search
+[INFO] Found 12 similar documents using graph search
+[INFO] [GRAPH] Raw graph chunks: 12
+[INFO] [GRAPH] Retrieved 12 chunks from graph search
+[INFO] [RERANK] Deduplicated to 12 unique chunks with valid content
+[INFO] [RERANK] Top 5 chunk scores: [0.6041535933814669, 0.5766687612166682, 0.5663173355535609, 0.5499864952867315, 0.5486137922434393]
+[INFO] [CONTEXT] Query analysis - Summary request: False, Specific query: False
+[INFO] [CONTEXT] Query: 'Conclusion  ' -> Lower: 'conclusion  '
+[INFO] [CONTEXT] Detected general query - using diverse sampling
+[INFO] [CONTEXT] Processing chunk 'Loxon 2024 review - 2025 outlook_blogpost.pdf' - Content length: 1540, Tokens: 294
+[INFO] [CONTEXT] Included diverse chunk from 'Loxon 2024 review - 2025 outlook_blogpost.pdf' (294 tokens)
+[INFO] [CONTEXT] Processing chunk 'adenylyl cyclase-HCO3-2021.pdf' - Content length: 1410, Tokens: 434
+[INFO] [CONTEXT] Included diverse chunk from 'adenylyl cyclase-HCO3-2021.pdf' (434 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarbonate in microbes-Virulence-2025.pdf' - Content length: 1461, Tokens: 412
+[INFO] [CONTEXT] Included diverse chunk from 'Bicarbonate in microbes-Virulence-2025.pdf' (412 tokens)
+[INFO] [CONTEXT] Processing chunk 'Sterile vs non-steril inflammation-2021.pdf' - Content length: 1025, Tokens: 280
+[INFO] [CONTEXT] Included diverse chunk from 'Sterile vs non-steril inflammation-2021.pdf' (280 tokens)
+[INFO] [CONTEXT] Processing chunk 'Acidosis-immune response-2004.pdf' - Content length: 1546, Tokens: 340
+[INFO] [CONTEXT] Included diverse chunk from 'Acidosis-immune response-2004.pdf' (340 tokens)
+[INFO] [CONTEXT] Processing chunk 'HCO3- transport in neutrophils-IJMS-2021.pdf' - Content length: 1275, Tokens: 348
+[INFO] [CONTEXT] Included diverse chunk from 'HCO3- transport in neutrophils-IJMS-2021.pdf' (348 tokens)
+[INFO] [CONTEXT] Processing chunk 'ISLP_website.pdf' - Content length: 1413, Tokens: 399
+[INFO] [CONTEXT] Included diverse chunk from 'ISLP_website.pdf' (399 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarb-mcrophages-2020.pdf' - Content length: 1547, Tokens: 439
+[INFO] [CONTEXT] Included diverse chunk from 'Bicarb-mcrophages-2020.pdf' (439 tokens)
+[INFO] [CONTEXT] Processing chunk 'Acidosis and immune cells-2018.pdf' - Content length: 1418, Tokens: 343
+[INFO] [CONTEXT] Included diverse chunk from 'Acidosis and immune cells-2018.pdf' (343 tokens)
+[INFO] [CONTEXT] Processing chunk 'Automate the Boring Stuff with Python.pdf' - Content length: 1526, Tokens: 384
+[INFO] [CONTEXT] Included diverse chunk from 'Automate the Boring Stuff with Python.pdf' (384 tokens)
+[INFO] [CONTEXT] Processing chunk 'Portfolio AI 2024.pdf' - Content length: 1468, Tokens: 718
+[INFO] [CONTEXT] Included diverse chunk from 'Portfolio AI 2024.pdf' (718 tokens)
+[INFO] [CONTEXT] Processing chunk 'bartalos_jeno_kompaas_portfolio-181.pdf' - Content length: 1149, Tokens: 428
+[INFO] [CONTEXT] Included diverse chunk from 'bartalos_jeno_kompaas_portfolio-181.pdf' (428 tokens)
+[INFO] [CONTEXT] General query: included 12 diverse chunks (4819 tokens)
+[INFO] [RAG] Section 'Conclusion  ' context from 12 reranked chunks
+[INFO] HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[INFO] [RAG] Generating section: 1 Summary of Key Points
+[INFO] HTTP Request: POST https://api.openai.com/v1/embeddings "HTTP/1.1 200 OK"
+[INFO] [VECTOR] Raw vector chunks: 12
+[INFO] [VECTOR] Retrieved 12 chunks from vector search
+[INFO] Found 12 similar documents using graph search
+[INFO] [GRAPH] Raw graph chunks: 12
+[INFO] [GRAPH] Retrieved 12 chunks from graph search
+[INFO] [RERANK] Deduplicated to 12 unique chunks with valid content
+[INFO] [RERANK] Top 5 chunk scores: [0.7338699441529412, 0.6668569524631192, 0.6617995925877143, 0.639126190253705, 0.630244572308654]
+[INFO] [CONTEXT] Query analysis - Summary request: True, Specific query: False
+[INFO] [CONTEXT] Query: '1 Summary of Key Points  ' -> Lower: '1 summary of key points  '
+[INFO] [CONTEXT] Detected summary request - using document summary strategy
+[INFO] [CONTEXT] Processing summary for 'Bicarb-mcrophages-2020.pdf' - Tokens: 163
+[INFO] [CONTEXT] Included summary for 'Bicarb-mcrophages-2020.pdf' (163 tokens)
+[INFO] [CONTEXT] Processing summary for 'Acidosis-immune response-2004.pdf' - Tokens: 161
+[INFO] [CONTEXT] Included summary for 'Acidosis-immune response-2004.pdf' (161 tokens)
+[INFO] [CONTEXT] Processing summary for 'Loxon 2024 review - 2025 outlook_blogpost.pdf' - Tokens: 131
+[INFO] [CONTEXT] Included summary for 'Loxon 2024 review - 2025 outlook_blogpost.pdf' (131 tokens)
+[INFO] [CONTEXT] Processing summary for 'Automate the Boring Stuff with Python.pdf' - Tokens: 170
+[INFO] [CONTEXT] Included summary for 'Automate the Boring Stuff with Python.pdf' (170 tokens)
+[INFO] [CONTEXT] Processing summary for 'Portfolio AI 2024.pdf' - Tokens: 252
+[INFO] [CONTEXT] Included summary for 'Portfolio AI 2024.pdf' (252 tokens)
+[INFO] [CONTEXT] Processing summary for 'Bicarbonate in microbes-Virulence-2025.pdf' - Tokens: 174
+[INFO] [CONTEXT] Included summary for 'Bicarbonate in microbes-Virulence-2025.pdf' (174 tokens)
+[INFO] [CONTEXT] Processing summary for 'Acidosis and immune cells-2018.pdf' - Tokens: 150
+[INFO] [CONTEXT] Included summary for 'Acidosis and immune cells-2018.pdf' (150 tokens)
+[INFO] [CONTEXT] Processing summary for 'ISLP_website.pdf' - Tokens: 212
+[INFO] [CONTEXT] Included summary for 'ISLP_website.pdf' (212 tokens)
+[INFO] [CONTEXT] Processing summary for 'adenylyl cyclase-HCO3-2021.pdf' - Tokens: 171
+[INFO] [CONTEXT] Included summary for 'adenylyl cyclase-HCO3-2021.pdf' (171 tokens)
+[INFO] [CONTEXT] Processing summary for 'HCO3- transport in neutrophils-IJMS-2021.pdf' - Tokens: 156
+[INFO] [CONTEXT] Included summary for 'HCO3- transport in neutrophils-IJMS-2021.pdf' (156 tokens)
+[INFO] [CONTEXT] Processing summary for 'bartalos_jeno_kompaas_portfolio-181.pdf' - Tokens: 194
+[INFO] [CONTEXT] Included summary for 'bartalos_jeno_kompaas_portfolio-181.pdf' (194 tokens)
+[INFO] [CONTEXT] Processing summary for 'Sterile vs non-steril inflammation-2021.pdf' - Tokens: 147
+[INFO] [CONTEXT] Included summary for 'Sterile vs non-steril inflammation-2021.pdf' (147 tokens)
+[INFO] [CONTEXT] Summary request: included 12 document summaries (2081 tokens)
+[INFO] [RAG] Section '1 Summary of Key Points  ' context from 12 reranked chunks
+[INFO] HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[INFO] [RAG] Generating section: 2 Future Directions in Research on Acidosis and Immune Response
+[INFO] HTTP Request: POST https://api.openai.com/v1/embeddings "HTTP/1.1 200 OK"
+[INFO] [VECTOR] Raw vector chunks: 12
+[INFO] [VECTOR] Retrieved 12 chunks from vector search
+[INFO] Found 12 similar documents using graph search
+[INFO] [GRAPH] Raw graph chunks: 12
+[INFO] [GRAPH] Retrieved 12 chunks from graph search
+[INFO] [RERANK] Deduplicated to 12 unique chunks with valid content
+[INFO] [RERANK] Top 5 chunk scores: [0.9785231407097973, 0.902943558858256, 0.8593010016839808, 0.8530709119918749, 0.8210083385397611]
+[INFO] [CONTEXT] Query analysis - Summary request: False, Specific query: True
+[INFO] [CONTEXT] Query: '2 Future Directions in Research on Acidosis and Immune Response  ' -> Lower: '2 future directions in research on acidosis and immune response  '
+[INFO] [CONTEXT] Detected specific query - prioritizing high-relevance chunks
+[INFO] [CONTEXT] Processing chunk 'Acidosis and immune cells-2018.pdf' - Content length: 1418, Tokens: 343
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis and immune cells-2018.pdf' (343 tokens)
+[INFO] [CONTEXT] Processing chunk 'Acidosis-immune response-2004.pdf' - Content length: 1546, Tokens: 340
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis-immune response-2004.pdf' (340 tokens)
+[INFO] [CONTEXT] Processing chunk 'HCO3- transport in neutrophils-IJMS-2021.pdf' - Content length: 1275, Tokens: 348
+[INFO] [CONTEXT] Included high-relevance chunk from 'HCO3- transport in neutrophils-IJMS-2021.pdf' (348 tokens)
+[INFO] [CONTEXT] Processing chunk 'adenylyl cyclase-HCO3-2021.pdf' - Content length: 1410, Tokens: 434
+[INFO] [CONTEXT] Included high-relevance chunk from 'adenylyl cyclase-HCO3-2021.pdf' (434 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarb-mcrophages-2020.pdf' - Content length: 1547, Tokens: 439
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarb-mcrophages-2020.pdf' (439 tokens)
+[INFO] [CONTEXT] Processing chunk 'Sterile vs non-steril inflammation-2021.pdf' - Content length: 1025, Tokens: 280
+[INFO] [CONTEXT] Included high-relevance chunk from 'Sterile vs non-steril inflammation-2021.pdf' (280 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarbonate in microbes-Virulence-2025.pdf' - Content length: 1461, Tokens: 412
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarbonate in microbes-Virulence-2025.pdf' (412 tokens)
+[INFO] [CONTEXT] Processing chunk 'Loxon 2024 review - 2025 outlook_blogpost.pdf' - Content length: 1540, Tokens: 294
+[INFO] [CONTEXT] Included high-relevance chunk from 'Loxon 2024 review - 2025 outlook_blogpost.pdf' (294 tokens)
+[INFO] [CONTEXT] Processing chunk 'ISLP_website.pdf' - Content length: 1413, Tokens: 399
+[INFO] [CONTEXT] Included high-relevance chunk from 'ISLP_website.pdf' (399 tokens)
+[INFO] [CONTEXT] Processing chunk 'Portfolio AI 2024.pdf' - Content length: 1468, Tokens: 718
+[INFO] [CONTEXT] Included high-relevance chunk from 'Portfolio AI 2024.pdf' (718 tokens)
+[INFO] [CONTEXT] Processing chunk 'bartalos_jeno_kompaas_portfolio-181.pdf' - Content length: 1149, Tokens: 428
+[INFO] [CONTEXT] Included high-relevance chunk from 'bartalos_jeno_kompaas_portfolio-181.pdf' (428 tokens)
+[INFO] [CONTEXT] Processing chunk 'Automate the Boring Stuff with Python.pdf' - Content length: 1526, Tokens: 384
+[INFO] [CONTEXT] Included high-relevance chunk from 'Automate the Boring Stuff with Python.pdf' (384 tokens)
+[INFO] [CONTEXT] Specific query: included 12 high-relevance chunks (4819 tokens)
+[INFO] [RAG] Section '2 Future Directions in Research on Acidosis and Immune Response  ' context from 12 reranked chunks
+[INFO] HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[INFO] [RAG] Generating section: 3 Importance of Bicarbonate in Medical Applications
+[INFO] HTTP Request: POST https://api.openai.com/v1/embeddings "HTTP/1.1 200 OK"
+[INFO] [VECTOR] Raw vector chunks: 12
+[INFO] [VECTOR] Retrieved 12 chunks from vector search
+[INFO] Found 12 similar documents using graph search
+[INFO] [GRAPH] Raw graph chunks: 12
+[INFO] [GRAPH] Retrieved 12 chunks from graph search
+[INFO] [RERANK] Deduplicated to 12 unique chunks with valid content
+[INFO] [RERANK] Top 5 chunk scores: [0.8560264932772612, 0.7888976229697781, 0.7707085485019064, 0.7517717511723935, 0.7417848934731388]
+[INFO] [CONTEXT] Query analysis - Summary request: False, Specific query: True
+[INFO] [CONTEXT] Query: '3 Importance of Bicarbonate in Medical Applications  ' -> Lower: '3 importance of bicarbonate in medical applications  '
+[INFO] [CONTEXT] Detected specific query - prioritizing high-relevance chunks
+[INFO] [CONTEXT] Processing chunk 'Acidosis and immune cells-2018.pdf' - Content length: 1418, Tokens: 343
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis and immune cells-2018.pdf' (343 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarb-mcrophages-2020.pdf' - Content length: 1547, Tokens: 439
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarb-mcrophages-2020.pdf' (439 tokens)
+[INFO] [CONTEXT] Processing chunk 'HCO3- transport in neutrophils-IJMS-2021.pdf' - Content length: 1275, Tokens: 348
+[INFO] [CONTEXT] Included high-relevance chunk from 'HCO3- transport in neutrophils-IJMS-2021.pdf' (348 tokens)
+[INFO] [CONTEXT] Processing chunk 'adenylyl cyclase-HCO3-2021.pdf' - Content length: 1410, Tokens: 434
+[INFO] [CONTEXT] Included high-relevance chunk from 'adenylyl cyclase-HCO3-2021.pdf' (434 tokens)
+[INFO] [CONTEXT] Processing chunk 'Acidosis-immune response-2004.pdf' - Content length: 1546, Tokens: 340
+[INFO] [CONTEXT] Included high-relevance chunk from 'Acidosis-immune response-2004.pdf' (340 tokens)
+[INFO] [CONTEXT] Processing chunk 'Bicarbonate in microbes-Virulence-2025.pdf' - Content length: 1461, Tokens: 412
+[INFO] [CONTEXT] Included high-relevance chunk from 'Bicarbonate in microbes-Virulence-2025.pdf' (412 tokens)
+[INFO] [CONTEXT] Processing chunk 'Loxon 2024 review - 2025 outlook_blogpost.pdf' - Content length: 1540, Tokens: 294
+[INFO] [CONTEXT] Included high-relevance chunk from 'Loxon 2024 review - 2025 outlook_blogpost.pdf' (294 tokens)
+[INFO] [CONTEXT] Processing chunk 'Sterile vs non-steril inflammation-2021.pdf' - Content length: 1025, Tokens: 280
+[INFO] [CONTEXT] Included high-relevance chunk from 'Sterile vs non-steril inflammation-2021.pdf' (280 tokens)
+[INFO] [CONTEXT] Processing chunk 'bartalos_jeno_kompaas_portfolio-181.pdf' - Content length: 1149, Tokens: 428
+[INFO] [CONTEXT] Included high-relevance chunk from 'bartalos_jeno_kompaas_portfolio-181.pdf' (428 tokens)
+[INFO] [CONTEXT] Processing chunk 'Automate the Boring Stuff with Python.pdf' - Content length: 1526, Tokens: 384
+[INFO] [CONTEXT] Included high-relevance chunk from 'Automate the Boring Stuff with Python.pdf' (384 tokens)
+[INFO] [CONTEXT] Processing chunk 'ISLP_website.pdf' - Content length: 1413, Tokens: 399
+[INFO] [CONTEXT] Included high-relevance chunk from 'ISLP_website.pdf' (399 tokens)
+[INFO] [CONTEXT] Processing chunk 'Portfolio AI 2024.pdf' - Content length: 1468, Tokens: 718
+[INFO] [CONTEXT] Included high-relevance chunk from 'Portfolio AI 2024.pdf' (718 tokens)
+[INFO] [CONTEXT] Specific query: included 12 high-relevance chunks (4819 tokens)
+[INFO] [RAG] Section '3 Importance of Bicarbonate in Medical Applications  ' context from 12 reranked chunks
+[INFO] HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"

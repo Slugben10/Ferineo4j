@@ -8,23 +8,20 @@
  False,
  b'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<assembly xmlns='
  b'"urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">\n  <assemblyIde'
- b'ntity version="1.0.0.0" processorArchitecture="*" name="ResearchAssistant" t'
- b'ype="win32"/>\n  <description>Research Assistant Application</description'
- b'>\n  <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">\n    <security>\n'
- b'      <requestedPrivileges>\n        <requestedExecutionLevel level="asIn'
- b'voker" uiAccess="false"/>\n      </requestedPrivileges>\n    </security>\n '
- b' </trustInfo>\n  <compatibility xmlns="urn:schemas-microsoft-com:compatib'
- b'ility.v1">\n    <application>\n      <!-- Windows 10 and Windows 11 -->\n  '
- b'    <supportedOS Id="{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}"/>\n    </app'
- b'lication>\n  </compatibility>\n  <application xmlns="urn:schemas-microsoft'
- b'-com:asm.v3">\n    <windowsSettings>\n      <dpiAware xmlns="http://schema'
- b's.microsoft.com/SMI/2005/WindowsSettings">true</dpiAware>\n      <dpiAwar'
- b'eness xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">PerMonit'
- b'orV2</dpiAwareness>\n    </windowsSettings>\n  </application>\n  <dependenc'
- b'y>\n    <dependentAssembly>\n      <assemblyIdentity type="win32" name="Mi'
- b'crosoft.Windows.Common-Controls" version="6.0.0.0" processorArchitecture="*"'
- b' publicKeyToken="6595b64144ccf1df" language="*"/>\n    </dependentAssembl'
- b'y>\n  </dependency>\n</assembly>',
+ b'ntity version="1.0.0.0" processorArchitecture="X86" name="ResearchAssistant"'
+ b' type="win32"/>\n  <description>RAG Assistant Bot Application</descriptio'
+ b'n>\n  <dependency>\n    <dependentAssembly>\n      <assemblyIdentity type="'
+ b'win32" name="Microsoft.Windows.Common-Controls" version="6.0.0.0" processorA'
+ b'rchitecture="*" publicKeyToken="6595b64144ccf1df" language="*"/>\n    </d'
+ b'ependentAssembly>\n  </dependency>\n  <application xmlns="urn:schemas-micr'
+ b'osoft-com:asm.v3">\n    <windowsSettings>\n      <dpiAware xmlns="http://s'
+ b'chemas.microsoft.com/SMI/2005/WindowsSettings">true</dpiAware>\n      <dp'
+ b'iAwareness xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">Per'
+ b'MonitorV2</dpiAwareness>\n    </windowsSettings>\n  </application>\n  <trus'
+ b'tInfo xmlns="urn:schemas-microsoft-com:asm.v3">\n    <security>\n      <re'
+ b'questedPrivileges>\n        <requestedExecutionLevel level="asInvoker" ui'
+ b'Access="false"/>\n      </requestedPrivileges>\n    </security>\n  </trustI'
+ b'nfo>\n</assembly>',
  True,
  False,
  None,
@@ -80,7 +77,7 @@
  [],
  False,
  False,
- 1751146718,
+ 1751812060,
  [('runw.exe',
    'C:\\Users\\User\\Downloads\\Neo4jAzurkesz-main\\Neo4jAzurkesz-main\\.venv\\Lib\\site-packages\\PyInstaller\\bootloader\\Windows-64bit-intel\\runw.exe',
    'EXECUTABLE')],

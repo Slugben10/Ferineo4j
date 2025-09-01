@@ -67,8 +67,8 @@ dbms.connector.bolt.thread_pool_max_size=40
     print("Neo4j configuration template created")
 
 # Ensure base directories exist
-os.makedirs("Documents", exist_ok=True)
-os.makedirs("Neo4jDB", exist_ok=True)
+# Note: Documents and Neo4jDB will be created in stable data paths by main.py
+# Only create app-specific directories here
 os.makedirs("Prompts", exist_ok=True)
 
 print(f"Starting build process for {APP_NAME} with wxPython...")
@@ -91,6 +91,9 @@ required_packages = [
     "openai",
     "pypdf",  # PDF processing
     "python-docx",  # DOCX processing
+    "pandas",  # Excel processing
+    "openpyxl",  # Excel processing (required by pandas for xlsx)
+    "xlrd",  # Excel processing (for older Excel formats)
     # Google API dependencies - more specific packages
     "google-api-python-client",
     "google-api-core",
@@ -270,9 +273,9 @@ if getattr(sys, 'frozen', False):
         for path in app_paths:
             logger.info(f"Checking path: {path}")
             if os.path.exists(path) and (
-                os.path.exists(os.path.join(path, 'Neo4jDB')) or 
                 os.path.exists(os.path.join(path, 'config.json')) or
-                os.path.exists(os.path.join(path, 'Documents'))
+                os.path.exists(os.path.join(path, 'jre')) or
+                os.path.exists(os.path.join(path, '.env'))
             ):
                 APP_PATH = path
                 logger.info(f"Using path: {APP_PATH}")
@@ -284,8 +287,8 @@ if getattr(sys, 'frozen', False):
             logger.info(f"Using fallback path: {APP_PATH}")
             
         # Create core directories if they don't exist 
-        os.makedirs(os.path.join(APP_PATH, "Documents"), exist_ok=True)
-        os.makedirs(os.path.join(APP_PATH, "Neo4jDB"), exist_ok=True)
+        # Note: Documents and Neo4jDB will be created in stable data paths by main.py
+        # Only create app-specific directories here
         os.makedirs(os.path.join(APP_PATH, "Prompts"), exist_ok=True)
         os.makedirs(os.path.join(APP_PATH, "jre"), exist_ok=True)
         
@@ -359,32 +362,12 @@ if getattr(sys, 'frozen', False):
         APP_PATH = os.path.dirname(sys.executable)
         logger.info(f"Using executable directory for Neo4j: {APP_PATH}")
     
-    # Define Neo4j paths
-    NEO4J_PATH = os.path.join(APP_PATH, 'Neo4jDB')
-    logger.info(f"Setting Neo4j path to: {NEO4J_PATH}")
-    
-    # Create Neo4j directory if it doesn't exist
-    os.makedirs(NEO4J_PATH, exist_ok=True)
-    logger.info(f"Created Neo4j directory: {NEO4J_PATH}")
-    
-    # Create Neo4j subdirectories
-    os.makedirs(os.path.join(NEO4J_PATH, 'data'), exist_ok=True)
-    os.makedirs(os.path.join(NEO4J_PATH, 'logs'), exist_ok=True)
-    os.makedirs(os.path.join(NEO4J_PATH, 'conf'), exist_ok=True)
-    
-    # Create a marker file to indicate this is a bundled Neo4j
-    marker_path = os.path.join(NEO4J_PATH, '.bundled')
-    with open(marker_path, 'w') as f:
-        f.write('This directory contains a Neo4j database bundled with the application.')
-    
-    # Create a marker file to preserve data between runs
-    preserve_path = os.path.join(NEO4J_PATH, '.preserve')
-    with open(preserve_path, 'w') as f:
-        f.write('This file indicates that Neo4j data should be preserved between application runs.')
+    # Note: Neo4j paths will be handled by main.py using stable data paths
+    # This hook should not create Neo4j directories in the app path
+    logger.info("Neo4j directories will be created in stable data paths by main.py")
     
     # Set environment variables for Neo4j
     os.environ['NEO4J_BUNDLED'] = 'True'
-    os.environ['NEO4J_DB_PATH'] = NEO4J_PATH
     
     # Add JRE directory for Neo4j
     JRE_PATH = os.path.join(APP_PATH, 'jre')
@@ -404,23 +387,16 @@ data_files = [
 ]
 
 # Add Windows-specific Neo4j configuration template if it exists
+# Note: This template will be used by main.py in stable data paths
 if sys.platform == 'win32' and os.path.exists(os.path.join("hooks", "neo4j.conf.template")):
-    data_files.append((os.path.join("hooks", "neo4j.conf.template"), "Neo4jDB/conf/"))
+    data_files.append((os.path.join("hooks", "neo4j.conf.template"), "."))
 
 # Add .env file if it exists
 if os.path.exists(".env"):
     data_files.append((".env", "."))
 
-# Copy Neo4j files if they exist
-neo4j_dir = os.path.join('Neo4jDB')
-if os.path.exists(neo4j_dir) and os.path.isdir(neo4j_dir):
-    # Add Neo4jDB directory structure - will be properly handled during build
-    for root, dirs, files in os.walk(neo4j_dir):
-        for file in files:
-            full_path = os.path.join(root, file)
-            rel_path = os.path.relpath(full_path)
-            data_files.append((rel_path, os.path.dirname(rel_path)))
-    print(f"Added Neo4j database files from {neo4j_dir}")
+# Note: Neo4j database files will be handled by main.py in stable data paths
+# No need to copy existing Neo4jDB directory during build
 
 # Define hidden imports based on what's used in main.py
 hidden_imports = [
@@ -488,6 +464,15 @@ try:
 except ImportError:
     print("Warning: pypdf not installed. PDF support will be limited.")
 
+try:
+    import pandas
+    hidden_imports.append("pandas")
+    hidden_imports.append("pandas.io.excel")
+    hidden_imports.append("openpyxl")
+    hidden_imports.append("xlrd")
+except ImportError:
+    print("Warning: pandas not installed. Excel support will be limited.")
+
 # Define PyInstaller arguments
 pyinstaller_args = [
     'main.py',
@@ -524,8 +509,8 @@ if sys.platform == 'darwin':  # macOS
         pyinstaller_args.append('--icon=app_icon.icns')
 elif sys.platform == 'win32':  # Windows
     print("Building for Windows...")
-    pyinstaller_args.append('--windowed')  # Ensure GUI mode on Windows
-    pyinstaller_args.append('--noconsole')  # Ensure terminal stays closed on Windows
+    #pyinstaller_args.append('--windowed')  # Ensure GUI mode on Windows
+    #pyinstaller_args.append('--noconsole')  # Ensure terminal stays closed on Windows
     # Add specific Windows options for wxPython
     pyinstaller_args.append('--hidden-import=wx.msw')
     
@@ -553,17 +538,15 @@ try:
     dist_dir = os.path.join('dist', APP_NAME)
     
     # Ensure core directories exist in the output folder
-    directories = ['Documents', 'Neo4jDB', 'Neo4jDB/data', 'Neo4jDB/logs', 'Prompts', 'jre']
+    # Note: Documents and Neo4jDB will be created in stable data paths by main.py
+    directories = ['Prompts', 'jre']
     for directory in directories:
         dir_path = os.path.join(dist_dir, directory)
         os.makedirs(dir_path, exist_ok=True)
         print(f"Created directory: {dir_path}")
     
-    # Create a Neo4j preservation marker file
-    neo4j_marker = os.path.join(dist_dir, 'Neo4jDB', '.preserve')
-    with open(neo4j_marker, 'w') as f:
-        f.write("This file indicates that Neo4j data should be preserved between application runs.\n")
-        f.write("Delete this file if you want to reset the database on next startup.\n")
+    # Note: Neo4j preservation marker will be created by main.py in stable data paths
+    print("Neo4j preservation marker will be created by main.py in stable data paths")
     
     # Create a JRE README
     jre_readme_path = os.path.join(dist_dir, 'jre', 'README.txt')
@@ -590,40 +573,19 @@ try:
     if sys.platform == 'win32':
         print("Performing Windows-specific post-build steps...")
         
-        # Create Neo4j server directories in the output folder
-        dist_dir = os.path.join('dist', APP_NAME)
-        neo4j_dirs = [
-            os.path.join(dist_dir, 'Neo4jDB', 'data'),
-            os.path.join(dist_dir, 'Neo4jDB', 'logs'),
-            os.path.join(dist_dir, 'Neo4jDB', 'conf'),
-            os.path.join(dist_dir, 'Neo4jDB', 'neo4j-server', 'conf'),
-            os.path.join(dist_dir, 'Neo4jDB', 'plugins'),
-            os.path.join(dist_dir, 'Neo4jDB', 'lib'),
-            os.path.join(dist_dir, 'Neo4jDB', 'run'),
-            os.path.join(dist_dir, 'Neo4jDB', 'metrics'),
-            os.path.join(dist_dir, 'Neo4jDB', 'data', 'transactions'),
-        ]
+        # Note: Neo4j directories will be created by main.py in stable data paths
+        print("Neo4j directories will be created by main.py in stable data paths")
         
-        for directory in neo4j_dirs:
-            os.makedirs(directory, exist_ok=True)
-            print(f"Created Neo4j directory: {directory}")
-        
-        # Copy Neo4j configuration template
+        # Copy Neo4j configuration template to app directory for main.py to use
         neo4j_conf_template = os.path.join('hooks', 'neo4j.conf.template')
         if os.path.exists(neo4j_conf_template):
-            target_conf_dir = os.path.join(dist_dir, 'Neo4jDB', 'neo4j-server', 'conf')
-            shutil.copy(neo4j_conf_template, os.path.join(target_conf_dir, 'neo4j.conf'))
+            target_conf_dir = os.path.join(dist_dir, 'hooks')
+            os.makedirs(target_conf_dir, exist_ok=True)
+            shutil.copy(neo4j_conf_template, os.path.join(target_conf_dir, 'neo4j.conf.template'))
             print(f"Copied Neo4j configuration template to {target_conf_dir}")
         
-        # Create a marker file to indicate this is a bundled Neo4j
-        marker_path = os.path.join(dist_dir, 'Neo4jDB', '.bundled')
-        with open(marker_path, 'w') as f:
-            f.write('This directory contains a Neo4j database bundled with the application.')
-        
-        # Create a marker file to preserve data between runs
-        preserve_path = os.path.join(dist_dir, 'Neo4jDB', '.preserve')
-        with open(preserve_path, 'w') as f:
-            f.write('This file indicates that Neo4j data should be preserved between application runs.')
+        # Note: Neo4j marker files will be created by main.py in stable data paths
+        print("Neo4j marker files will be created by main.py in stable data paths")
         
         print("Windows-specific post-build steps completed successfully")
 
@@ -645,10 +607,8 @@ try:
                     os.makedirs(dir_path, exist_ok=True)
                     print(f"Created directory: {dir_path}")
                 
-                # Create Neo4j preservation marker
-                neo4j_marker = os.path.join(base_dir, 'Neo4jDB', '.preserve')
-                with open(neo4j_marker, 'w') as f:
-                    f.write("This file indicates that Neo4j data should be preserved between application runs.\n")
+                # Note: Neo4j preservation marker will be created by main.py in stable data paths
+                pass
                 
                 # Create JRE README
                 jre_readme = os.path.join(base_dir, 'jre', 'README.txt')
@@ -684,16 +644,12 @@ export RA_APP_PATH="$RESOURCES_DIR"
 export RA_BUNDLE_PATH="$APP_DIR"
 export RA_RESOURCES_PATH="$RESOURCES_DIR"
 export RA_MACOS_PATH="$MACOS_DIR"
-export NEO4J_DB_PATH="$RESOURCES_DIR/Neo4jDB"
 export NEO4J_BUNDLED="True"
 export NEO4J_JRE_PATH="$RESOURCES_DIR/jre"
 export PRESERVE_NEO4J_DATA="True"
 export DOWNLOAD_NEO4J_IF_MISSING="True"
 
-# Create necessary directories
-mkdir -p "$RESOURCES_DIR/Neo4jDB/data"
-mkdir -p "$RESOURCES_DIR/Neo4jDB/logs"
-mkdir -p "$RESOURCES_DIR/Documents"
+# Create necessary directories (Documents and Neo4jDB will be in stable data paths)
 mkdir -p "$RESOURCES_DIR/Prompts"
 mkdir -p "$RESOURCES_DIR/jre"
 

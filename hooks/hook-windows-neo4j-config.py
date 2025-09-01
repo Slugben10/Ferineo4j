@@ -19,7 +19,10 @@ if sys.platform == 'win32' and getattr(sys, 'frozen', False):
     
     # Get the application path
     APP_PATH = os.path.normpath(os.path.dirname(sys.executable))
-    NEO4J_PATH = os.path.normpath(os.path.join(APP_PATH, 'Neo4jDB'))
+    
+    # Note: Neo4j paths will be handled by main.py using stable data paths
+    # This hook should not create Neo4j directories in the app path
+    logger.info("Neo4j configuration will be handled by main.py in stable data paths")
     
     # Function to fix Neo4j configuration paths
     def fix_config_paths():

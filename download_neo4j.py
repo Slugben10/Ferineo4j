@@ -71,37 +71,73 @@ def log_message(message, is_error=False):
 
 class EmbeddedNeo4jServer:
     def __init__(self, base_path=None):
-        self.base_path = base_path or APP_PATH
-        log_message(f"Using base path: {self.base_path}")
-        
-        # Create a directory structure that works with both app bundles and standard installs
-        self.neo4j_dir = os.path.join(self.base_path, "Neo4jDB")
-        self.server_dir = os.path.join(self.neo4j_dir, "neo4j-server")
-        self.data_dir = os.path.join(self.neo4j_dir, "data")
-        self.logs_dir = os.path.join(self.neo4j_dir, "logs")
-        self.conf_dir = os.path.join(self.neo4j_dir, "conf")
-        self.plugins_dir = os.path.join(self.neo4j_dir, "plugins")
-        self.import_dir = os.path.join(self.neo4j_dir, "import")
-        self.process = None
-        self.running = False
-        
-        # Create all necessary directories
-        dirs_to_create = [
-            self.neo4j_dir,
-            self.server_dir,
-            self.data_dir,
-            self.logs_dir,
-            self.conf_dir,
-            self.plugins_dir,
-            self.import_dir
-        ]
-        
-        for directory in dirs_to_create:
-            os.makedirs(directory, exist_ok=True)
-            log_message(f"Created directory: {directory}")
-        
-        # Create marker files for the app to detect
-        self._create_marker_files()
+        # Import stable data paths from main.py
+        try:
+            from main import DB_ROOT
+            self.base_path = base_path or APP_PATH
+            log_message(f"Using stable data path: {DB_ROOT}")
+            
+            # Use stable data path for Neo4j database
+            self.neo4j_dir = DB_ROOT
+            self.server_dir = os.path.join(self.neo4j_dir, "neo4j-server")
+            self.data_dir = os.path.join(self.neo4j_dir, "data")
+            self.logs_dir = os.path.join(self.neo4j_dir, "logs")
+            self.conf_dir = os.path.join(self.neo4j_dir, "conf")
+            self.plugins_dir = os.path.join(self.neo4j_dir, "plugins")
+            self.import_dir = os.path.join(self.neo4j_dir, "import")
+            self.process = None
+            self.running = False
+            
+            # Create all necessary directories
+            dirs_to_create = [
+                self.neo4j_dir,
+                self.server_dir,
+                self.data_dir,
+                self.logs_dir,
+                self.conf_dir,
+                self.plugins_dir,
+                self.import_dir
+            ]
+            
+            for directory in dirs_to_create:
+                os.makedirs(directory, exist_ok=True)
+                log_message(f"Created directory: {directory}")
+            
+            # Create marker files for the app to detect
+            self._create_marker_files()
+        except ImportError:
+            # Fallback to old behavior if main.py is not available
+            self.base_path = base_path or APP_PATH
+            log_message(f"Using base path: {self.base_path}")
+            
+            # Create a directory structure that works with both app bundles and standard installs
+            self.neo4j_dir = os.path.join(self.base_path, "Neo4jDB")
+            self.server_dir = os.path.join(self.neo4j_dir, "neo4j-server")
+            self.data_dir = os.path.join(self.neo4j_dir, "data")
+            self.logs_dir = os.path.join(self.neo4j_dir, "logs")
+            self.conf_dir = os.path.join(self.neo4j_dir, "conf")
+            self.plugins_dir = os.path.join(self.neo4j_dir, "plugins")
+            self.import_dir = os.path.join(self.neo4j_dir, "import")
+            self.process = None
+            self.running = False
+            
+            # Create all necessary directories
+            dirs_to_create = [
+                self.neo4j_dir,
+                self.server_dir,
+                self.data_dir,
+                self.logs_dir,
+                self.conf_dir,
+                self.plugins_dir,
+                self.import_dir
+            ]
+            
+            for directory in dirs_to_create:
+                os.makedirs(directory, exist_ok=True)
+                log_message(f"Created directory: {directory}")
+            
+            # Create marker files for the app to detect
+            self._create_marker_files()
         
     def _create_marker_files(self):
         """Create marker files to indicate Neo4j is bundled and data should be preserved"""

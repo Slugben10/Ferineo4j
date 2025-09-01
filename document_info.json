@@ -1,8 +1,42 @@
 {
   "filenames": [
-    "acidification activates PMN.full.pdf"
+    "acidification activates PMN.full.pdf",
+    "Budai-Sz\u0171cs-BMC Pulm Med-2021.pdf",
+    "Czaran-MS-2025.pdf",
+    "Csek\u0151-BMC-Pulm Med-2022.pdf",
+    "Danko-Cell Biochem-2011.pdf",
+    "Dobay-Front Microbiol-2018.pdf",
+    "Gr\u00f3f -IJMS-2020.pdf",
+    "Hargitai-Resp Neorol-2010.pdf",
+    "Jaikumpun-IJMS-2020.pdf",
+    "Liang-AJP-2005.pdf",
+    "Melero-Hepatology-2002.pdf",
+    "Ruksakiet Biology-2021.pdf",
+    "Schwiebert-BBA-2003.pdf",
+    "Varga Oral Dis-2017.pdf",
+    "Zsembery-FASEB-2000.pdf",
+    "Zsembery-Hepatology-2002.pdf",
+    "Zsembery-JBC-2003.pdf",
+    "Zsembery-JBC-2004.pdf"
   ],
   "priorities": {
-    "acidification activates PMN.full.pdf": "Medium"
+    "acidification activates PMN.full.pdf": "High",
+    "Budai-Sz\u0171cs-BMC Pulm Med-2021.pdf": "Medium",
+    "Czaran-MS-2025.pdf": "Medium",
+    "Csek\u0151-BMC-Pulm Med-2022.pdf": "Medium",
+    "Danko-Cell Biochem-2011.pdf": "Medium",
+    "Dobay-Front Microbiol-2018.pdf": "Medium",
+    "Gr\u00f3f -IJMS-2020.pdf": "Medium",
+    "Hargitai-Resp Neorol-2010.pdf": "Medium",
+    "Jaikumpun-IJMS-2020.pdf": "Medium",
+    "Liang-AJP-2005.pdf": "Medium",
+    "Melero-Hepatology-2002.pdf": "Medium",
+    "Ruksakiet Biology-2021.pdf": "Medium",
+    "Schwiebert-BBA-2003.pdf": "Medium",
+    "Varga Oral Dis-2017.pdf": "Medium",
+    "Zsembery-FASEB-2000.pdf": "Medium",
+    "Zsembery-Hepatology-2002.pdf": "Medium",
+    "Zsembery-JBC-2003.pdf": "Medium",
+    "Zsembery-JBC-2004.pdf": "Medium"
   }
 }

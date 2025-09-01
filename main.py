@@ -1,5 +1,6 @@
 import time
-import hide_console  # This will hide all console windows
+import gc  # Add garbage collection import
+#import hide_console  # This will hide all console windows
 import os
 import json
 import wx
@@ -24,6 +25,44 @@ import importlib
 import uuid
 import tempfile
 import time
+import tiktoken  # Add tiktoken for token counting
+
+# Try to import platformdirs for stable data paths
+try:
+    from platformdirs import user_data_dir
+    PLATFORMDIRS_AVAILABLE = True
+except ImportError:
+    PLATFORMDIRS_AVAILABLE = False
+    # Fallback function if platformdirs is not available
+    def user_data_dir(appname, appauthor=None, version=None, roaming=False, ensure_exists=False):
+        """Fallback implementation for user data directory"""
+        if platform.system() == "Windows":
+            base_path = os.path.join(os.environ.get('APPDATA', ''), appname)
+        elif platform.system() == "Darwin":  # macOS
+            base_path = os.path.join(os.path.expanduser('~/Library/Application Support'), appname)
+        else:  # Linux and others
+            base_path = os.path.join(os.path.expanduser('~/.local/share'), appname)
+        
+        if ensure_exists:
+            os.makedirs(base_path, exist_ok=True)
+        return base_path
+
+# Try to import psutil for memory monitoring (optional)
+try:
+    import psutil
+    PSUTIL_AVAILABLE = True
+except ImportError:
+    PSUTIL_AVAILABLE = False
+
+# Define stable data paths for documents and Neo4j database
+DATA_PATH = user_data_dir("RAG Assistant", "YourOrg", ensure_exists=True)
+DOCS_DIR = os.path.join(DATA_PATH, "Documents")
+DB_ROOT = os.path.join(DATA_PATH, "Neo4jDB")
+
+# Create stable data directories if they don't exist
+os.makedirs(DOCS_DIR, exist_ok=True)
+os.makedirs(DB_ROOT, exist_ok=True)
+os.makedirs(os.path.join(DATA_PATH, "Prompts"), exist_ok=True)
 
 # Define a function to check if a package is installed
 def check_package_installed(package_name):
@@ -90,6 +129,67 @@ def ensure_google_packages():
 # Try to install Google packages at startup
 ensure_google_packages()
 
+# Token profiles for different modes
+TOKEN_PROFILES = {
+    "Quick": {
+        "input_budget": 3000,
+        "output_budget": 1500,
+        "reserve": 800
+    },
+    "Standard": {
+        "input_budget": 12000,
+        "output_budget": 3000,
+        "reserve": 1500
+    },
+    "Deep": {
+        "input_budget": 40000,
+        "output_budget": 10000,
+        "reserve": 2500
+    }
+}
+
+# Default token mode
+DEFAULT_TOKEN_MODE = "Standard"
+
+# Retry configuration for LLM calls
+import random
+import time
+
+def retry_with_backoff(max_retries=3, base_delay=1, max_delay=60, backoff_factor=2, jitter=True):
+    """Decorator for retrying functions with exponential backoff and jitter"""
+    def decorator(func):
+        def wrapper(*args, **kwargs):
+            last_exception = None
+            for attempt in range(max_retries + 1):
+                try:
+                    return func(*args, **kwargs)
+                except Exception as e:
+                    last_exception = e
+                    if attempt == max_retries:
+                        # Last attempt failed, re-raise the exception
+                        raise last_exception
+                    
+                    # Calculate delay with exponential backoff
+                    delay = min(base_delay * (backoff_factor ** attempt), max_delay)
+                    
+                    # Add jitter if enabled
+                    if jitter:
+                        delay = delay * (0.5 + random.random() * 0.5)
+                    
+                    # Check if it's a retryable error (429, 503, etc.)
+                    error_str = str(e).lower()
+                    if any(code in error_str for code in ['429', '503', 'rate limit', 'too many requests', 'service unavailable']):
+                        log_message(f"Retryable error on attempt {attempt + 1}/{max_retries + 1}: {str(e)}. Retrying in {delay:.2f}s...")
+                        time.sleep(delay)
+                    else:
+                        # Non-retryable error, re-raise immediately
+                        raise last_exception
+            
+            # This should never be reached, but just in case
+            raise last_exception
+        return wrapper
+    return decorator
+
 # Conditionally import fcntl as it's only available on Unix-like systems
 try:
     import fcntl
@@ -108,9 +208,44 @@ def log_message(message, is_error=False):
     else:
         print(f"\033[92m[INFO] {message}\033[0m")   # Green text for info
 
+def get_memory_usage():
+    """Get current memory usage information"""
+    try:
+        if PSUTIL_AVAILABLE:
+            process = psutil.Process()
+            memory_info = process.memory_info()
+            return {
+                'rss': memory_info.rss / 1024 / 1024,  # MB
+                'vms': memory_info.vms / 1024 / 1024,  # MB
+                'percent': process.memory_percent()
+            }
+        else:
+            return {'rss': 'N/A', 'vms': 'N/A', 'percent': 'N/A'}
+    except Exception as e:
+        return {'error': str(e)}
+
+def log_memory_usage(context=""):
+    """Log current memory usage"""
+    memory = get_memory_usage()
+    if 'error' not in memory:
+        log_message(f"MEMORY USAGE {context}: RSS={memory['rss']:.1f}MB, VMS={memory['vms']:.1f}MB, {memory['percent']:.1f}%")
+    else:
+        log_message(f"MEMORY USAGE {context}: {memory['error']}")
+
+def force_garbage_collection():
+    """Force garbage collection and log memory before/after"""
+    memory_before = get_memory_usage()
+    log_message(f"GARBAGE COLLECTION: Before - RSS={memory_before.get('rss', 'N/A')}MB")
+    
+    # Force garbage collection
+    collected = gc.collect()
+    
+    memory_after = get_memory_usage()
+    log_message(f"GARBAGE COLLECTION: After - RSS={memory_after.get('rss', 'N/A')}MB, Collected {collected} objects")
+
 # Determine application path
 def get_app_path():
-    """Get the application path"""
+    """Get the application path (for non-data files like JRE, config, etc.)"""
     if getattr(sys, 'frozen', False):
         # We're running in a bundle
         base_path = os.path.dirname(sys.executable)
@@ -124,12 +259,14 @@ def get_app_path():
                 os.environ.get("RA_RESOURCES_PATH", ""),  # From hook-macos-paths.py
                 os.getcwd()  # Last resort - current directory
             ]
-            # Use the first valid path that has a Documents directory or creates it
+            # Use the first valid path that has necessary files
             for path in potential_paths:
                 if path and os.path.isdir(path):
-                    documents_dir = os.path.join(path, "Documents")
-                    os.makedirs(documents_dir, exist_ok=True)
-                    return path
+                    # Check for config.json or other app files (not data files)
+                    if (os.path.exists(os.path.join(path, "config.json")) or 
+                        os.path.exists(os.path.join(path, "jre")) or
+                        os.path.exists(os.path.join(path, ".env"))):
+                        return path
     else:
         # We're running in a development environment
         base_path = os.path.dirname(os.path.abspath(__file__))
@@ -163,6 +300,330 @@ load_env_variables()
 import time
 import hashlib
 from typing import List, Dict, Optional, Tuple, Union, Any
+
+# XLSX batch chunking configuration
+XLSX_BATCH_SIZE = 10  # Number of rows per chunk (configurable)
+
+# Token counting and advanced RAG functions
+def count_tokens(text, model="gpt-4o-mini"):
+    """Count tokens in text using tiktoken"""
+    try:
+        enc = tiktoken.encoding_for_model(model)
+    except:
+        enc = tiktoken.get_encoding("cl100k_base")
+    return len(enc.encode(text))
+
+def summarize_text(text, llm, max_tokens=400):
+    """Summarize text using LLM"""
+    try:
+        prompt = f"Summarize the following text in {max_tokens} tokens or less:\n\n{text}"
+        response = llm.generate_streaming(prompt)
+        return "".join(response)
+    except Exception as e:
+        log_message(f"Error summarizing text: {str(e)}", True)
+        return text[:max_tokens]  # Fallback to truncation
+
+def get_selected_document_ids(app_instance):
+    """Get the document IDs of user-selected documents from the UI"""
+    selected_doc_ids = set()
+    
+    try:
+        # Get selected documents from UI checkboxes
+        for child in app_instance.doc_panel.GetChildren():
+            for grandchild in child.GetChildren():
+                if isinstance(grandchild, wx.CheckBox) and grandchild.GetValue():
+                    filename = grandchild.GetLabel()
+                    # Convert filename to document_id format using the same hash method as in upload
+                    import hashlib
+                    doc_id = hashlib.md5(filename.encode()).hexdigest()
+                    selected_doc_ids.add(doc_id)
+                    
+                    # For XLSX files, also include all batch-level document IDs
+                    if filename in app_instance.xlsx_metadata:
+                        xlsx_metadata_list = app_instance.xlsx_metadata[filename]
+                        # Calculate how many batches we have
+                        num_batches = (len(xlsx_metadata_list) + XLSX_BATCH_SIZE - 1) // XLSX_BATCH_SIZE
+                        for batch_num in range(1, num_batches + 1):
+                            batch_doc_id = f"{doc_id}_batch_{batch_num}"
+                            selected_doc_ids.add(batch_doc_id)
+                            log_message(f"[FILTER] Added XLSX batch document ID: {batch_doc_id}")
+        
+        log_message(f"[FILTER] Selected document IDs: {selected_doc_ids}")
+        return selected_doc_ids
+    except Exception as e:
+        log_message(f"Error getting selected document IDs: {str(e)}", True)
+        return set()
+
+def get_best_chunks_with_reranking(neo4j_manager, query, max_chunks=1000, model="gpt-4o-mini", selected_doc_ids=None):
+    """Get the best chunks using both vector and graph search with intelligent reranking - UNIVERSAL PIPELINE with document filtering"""
+    all_chunks = []
+    
+    # If no document filter is provided, get all selected documents from UI
+    if selected_doc_ids is None:
+        try:
+            app = wx.GetApp()
+            if app:
+                selected_doc_ids = get_selected_document_ids(app)
+            else:
+                selected_doc_ids = set()
+        except:
+            selected_doc_ids = set()
+    
+    log_message(f"[FILTER] Filtering chunks by selected documents: {selected_doc_ids}")
+    
+    # If no documents are selected, return empty result with clear message
+    if selected_doc_ids is not None and len(selected_doc_ids) == 0:
+        log_message("[FILTER] No documents selected - returning empty result")
+        return []
+    
+    # Get vector search results (most semantically similar) - WITH DOCUMENT FILTERING
+    try:
+        if neo4j_manager.vector_store:
+            # Remove hardcoded limit - get all available chunks with document filtering
+            filter_dict = {"document_id": list(selected_doc_ids)} if selected_doc_ids else None
+            vector_chunks = neo4j_manager.vector_store.similarity_search(query, k=max_chunks, filter_dict=filter_dict)
+            log_message(f"[VECTOR] Raw vector chunks: {len(vector_chunks)}")
+            
+            for chunk in vector_chunks:
+                try:
+                    title = chunk.metadata.get("title", "Unknown")
+                    doc_id = chunk.metadata.get("document_id", "unknown")
+                    content = chunk.page_content if hasattr(chunk, 'page_content') else str(chunk)
+                    
+                    # Document filtering is now handled by the vector store itself
+                    
+                    # Enhanced content processing based on research
+                    if content and len(content.strip()) > 10:
+                        # Implement intelligent chunking based on research
+                        # Limit content to reasonable size for token budgeting
+                        max_content_length = 1500  # Smaller chunks for better token management
+                        if len(content) > max_content_length:
+                            # Try to break at sentence boundaries
+                            sentences = content.split('.')
+                            truncated_content = ""
+                            for sentence in sentences:
+                                if len(truncated_content + sentence) < max_content_length:
+                                    truncated_content += sentence + "."
+                                else:
+                                    break
+                            content = truncated_content.strip() + "..."
+                        else:
+                            content = content.strip()
+                        
+                        # Add document structure context
+                        enhanced_content = f"Document: {title}\nContent: {content}"
+                        
+                        all_chunks.append({
+                            'content': enhanced_content,
+                            'title': title,
+                            'doc_id': doc_id,
+                            'source': 'vector',
+                            'similarity_score': chunk.metadata.get('score', 0.0),
+                            'priority': chunk.metadata.get('priority_value', 2)
+                        })
+                except Exception as chunk_error:
+                    log_message(f"Error processing vector chunk: {str(chunk_error)}", True)
+                    continue
+                    
+            log_message(f"[VECTOR] Retrieved {len([c for c in all_chunks if c['source'] == 'vector'])} chunks from vector search after filtering")
+    except Exception as e:
+        log_message(f"Error in vector search: {str(e)}", True)
+    
+    # Get graph search results (contextual relationships) - WITH DOCUMENT FILTERING
+    try:
+        # Pass selected document IDs as filters to graph search
+        filters = {"document_id": list(selected_doc_ids)} if selected_doc_ids else None
+        graph_chunks = neo4j_manager.query_similar_text(query, limit=max_chunks, use_graph=True, filters=filters)
+        log_message(f"[GRAPH] Raw graph chunks: {len(graph_chunks)}")
+        
+        for chunk in graph_chunks:
+            try:
+                title = chunk.metadata.get("title", "Unknown")
+                doc_id = chunk.metadata.get("document_id", "unknown")
+                content = chunk.page_content if hasattr(chunk, 'page_content') else str(chunk)
+                
+                # Apply document filtering - only include chunks from selected documents
+                if selected_doc_ids and doc_id not in selected_doc_ids:
+                    log_message(f"[FILTER] Skipping graph chunk from document {doc_id} (not in selected documents)")
+                    continue
+                
+                # Enhanced content processing based on research
+                if content and len(content.strip()) > 10:
+                    # Implement intelligent chunking based on research
+                    # Limit content to reasonable size for token budgeting
+                    max_content_length = 1500  # Smaller chunks for better token management
+                    if len(content) > max_content_length:
+                        # Try to break at sentence boundaries
+                        sentences = content.split('.')
+                        truncated_content = ""
+                        for sentence in sentences:
+                            if len(truncated_content + sentence) < max_content_length:
+                                truncated_content += sentence + "."
+                            else:
+                                break
+                        content = truncated_content.strip() + "..."
+                    else:
+                        content = content.strip()
+                    
+                    # Add document structure context
+                    enhanced_content = f"Document: {title}\nContent: {content}"
+                    
+                    all_chunks.append({
+                        'content': enhanced_content,
+                        'title': title,
+                        'doc_id': doc_id,
+                        'source': 'graph',
+                        'similarity_score': chunk.metadata.get('score', 0.0),
+                        'priority': chunk.metadata.get('priority_value', 2)
+                    })
+            except Exception as chunk_error:
+                log_message(f"Error processing graph chunk: {str(chunk_error)}", True)
+                continue
+                
+        log_message(f"[GRAPH] Retrieved {len([c for c in all_chunks if c['source'] == 'graph'])} chunks from graph search after filtering")
+    except Exception as e:
+        log_message(f"Error in graph search: {str(e)}", True)
+    
+    # Remove duplicates based on content similarity and filter out empty content
+    unique_chunks = []
+    seen_contents = set()
+    
+    for chunk in all_chunks:
+        # Skip chunks with empty or very short content
+        if not chunk.get('content') or len(chunk['content'].strip()) < 10:
+            log_message(f"[RERANK] Skipping chunk with insufficient content: {chunk.get('title', 'Unknown')}")
+            continue
+            
+        # Create a simplified content hash for deduplication
+        content_hash = chunk['content'][:100].lower().replace(' ', '')
+        if content_hash not in seen_contents:
+            unique_chunks.append(chunk)
+            seen_contents.add(content_hash)
+    
+    log_message(f"[RERANK] Deduplicated to {len(unique_chunks)} unique chunks with valid content")
+    
+    # Rerank chunks based on multiple factors
+    def calculate_chunk_score(chunk):
+        # Base score from similarity
+        similarity_score = chunk.get('similarity_score', 0.0)
+        
+        # Priority boost (higher priority = higher score)
+        priority_boost = chunk.get('priority', 2) * 0.1
+        
+        # Source preference (vector search often more precise)
+        source_boost = 0.05 if chunk.get('source') == 'vector' else 0.0
+        
+        # Content length preference (not too short, not too long)
+        content_length = len(chunk['content'])
+        length_score = min(0.1, content_length / 1000) if content_length > 100 else -0.05
+        
+        # Query term density (how many query terms appear in chunk)
+        query_terms = query.lower().split()
+        content_lower = chunk['content'].lower()
+        term_density = sum(1 for term in query_terms if term in content_lower) / len(query_terms)
+        term_score = term_density * 0.2
+        
+        return similarity_score + priority_boost + source_boost + length_score + term_score
+    
+    # Sort by calculated score
+    unique_chunks.sort(key=calculate_chunk_score, reverse=True)
+    
+    log_message(f"[RERANK] Top 5 chunk scores: {[calculate_chunk_score(chunk) for chunk in unique_chunks[:5]]}")
+    
+    return unique_chunks
+
+def build_adaptive_context(chunks, query, max_tokens, model="gpt-4o-mini", reserve=None):
+    """Build adaptive context based on token limits - UNIVERSAL PIPELINE"""
+    if not chunks:
+        log_message("[CONTEXT] No chunks provided for context building")
+        return ""
+    
+    log_message(f"[CONTEXT] Building universal adaptive context for query: '{query}'")
+    
+    # Start with query context
+    context_parts = []
+    used_tokens = 0
+    included_chunks = 0
+    
+    # Add query header
+    query_header = f"Query: {query}\n\nRelevant information:\n"
+    query_tokens = count_tokens(query_header, model)
+    context_parts.append(query_header)
+    used_tokens += query_tokens
+    
+    log_message(f"[CONTEXT] Query header: {query_tokens} tokens")
+    
+    # Calculate effective chunk budget (subtract reserve from input budget)
+    if reserve is None:
+        reserve = max(1000, int(0.05 * max_tokens))  # Default reserve: 5% of input budget or 1000 tokens
+    
+    chunk_budget = max_tokens - reserve
+    log_message(f"[CONTEXT] Input budget: {max_tokens:,}, Reserve: {reserve:,}, Chunk budget: {chunk_budget:,}")
+    
+    # Process chunks with intelligent token management
+    for i, chunk in enumerate(chunks):
+        # Handle both dict format (from new reranking) and Document format (from old system)
+        if isinstance(chunk, dict):
+            # New format from get_best_chunks_with_reranking
+            chunk_text = chunk['content']
+            title = chunk['title']
+        else:
+            # Old Document format
+            chunk_text = chunk.page_content if hasattr(chunk, 'page_content') else str(chunk)
+            title = chunk.metadata.get("title", f"Document {i+1}") if hasattr(chunk, 'metadata') else f"Document {i+1}"
+        
+        chunk_tokens = count_tokens(chunk_text, model)
+        
+        log_message(f"[CONTEXT] Processing chunk '{title}' - Content length: {len(chunk_text)}, Tokens: {chunk_tokens}")
+        
+        if chunk_tokens == 0:
+            log_message(f"[CONTEXT] Warning: Chunk '{title}' has 0 tokens, skipping")
+            continue
+            
+        # Check if adding this chunk would exceed the chunk budget
+        if used_tokens + chunk_tokens > chunk_budget:
+            log_message(f"[CONTEXT] Chunk budget reached ({used_tokens}/{chunk_budget}), stopping chunk inclusion")
+            break
+            
+        context_parts.append(chunk_text)
+        used_tokens += chunk_tokens
+        included_chunks += 1
+        log_message(f"[CONTEXT] Included chunk from '{title}' ({chunk_tokens} tokens)")
+    
+    log_message(f"[CONTEXT] Universal pipeline: included {included_chunks} chunks, used {used_tokens:,}/{max_tokens:,} input tokens; reserve {reserve:,}")
+    return "\n\n".join(context_parts)
+
+def get_all_summaries(neo4j_manager, llm, selected_doc_ids=None):
+    """Get summaries of selected documents for the current database pair"""
+    try:
+        # Use the current db_name for proper database pair isolation
+        documents = neo4j_manager.get_document_list(neo4j_manager.db_name)
+        summaries = {}
+        
+        for doc_id, title, chunks, priority in documents:
+            # Filter by selected document IDs if provided
+            if selected_doc_ids is not None and doc_id not in selected_doc_ids:
+                continue
+                
+            # Get document content with proper db_name isolation
+            with neo4j_manager.driver.session() as session:
+                result = session.run("""
+                MATCH (d:Document {document_id: $doc_id, db_name: $db_name})
+                RETURN d.content AS content
+                """, doc_id=doc_id, db_name=neo4j_manager.db_name)
+                
+                record = result.single()
+                if record:
+                    content = record["content"]
+                    # Generate summary
+                    summary = summarize_text(content, llm, max_tokens=200)
+                    summaries[title] = summary
+        
+        log_message(f"[SUMMARIES] Generated summaries for {len(summaries)} selected documents")
+        return summaries
+    except Exception as e:
+        log_message(f"Error getting summaries: {str(e)}", True)
+        return {}
 
 # Neo4j imports - will be conditionally imported
 NEO4J_AVAILABLE = False
@@ -202,7 +663,7 @@ except ImportError:
 
 
 class Neo4jDatabaseManager:
-    def __init__(self, uri="bolt://localhost:7687", username="neo4j", password="neo4j_password", database="neo4j", show_ui=True, db_name=None):
+    def __init__(self, uri="bolt://localhost:7687", username="neo4j", password="neo4j_password", database="neo4j", show_ui=True, db_name=None, model_key="azure"):
         self.uri = uri
         self.username = username
         self.password = password
@@ -213,6 +674,16 @@ class Neo4jDatabaseManager:
         self.embeddings = None
         self.connected = False
         self.db_name = db_name
+        self.model_key = model_key
+        
+        # Load config
+        config_path = os.path.join(get_app_path(), "config.json")
+        try:
+            with open(config_path, 'r') as f:
+                self.config = json.load(f)
+        except Exception as e:
+            log_message(f"Error loading config: {str(e)}", True)
+            self.config = {}
         
         # Create a file to store the password
         self.auth_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), "neo4j_auth.json")
@@ -385,7 +856,7 @@ class Neo4jDatabaseManager:
             # For Neo4j 4.x compatibility, we'll use a more basic approach
             log_message("Initializing Neo4j vector store (Neo4j 4.x compatible mode)")
             with self.driver.session(database=self.database) as session:
-                # Create constraint if it doesn't exist (Neo4j 4.x syntax)
+                # Create constraints if they don't exist (Neo4j 4.x syntax)
                 try:
                     session.run("""
                     CREATE CONSTRAINT FOR (d:Document) REQUIRE (d.document_id, d.db_name) IS UNIQUE
@@ -395,8 +866,30 @@ class Neo4jDatabaseManager:
                     if "EquivalentSchemaRuleAlreadyExists" in str(e):
                         log_message("Document ID+db_name composite constraint already exists", True)
                     else:
-                        log_message(f"Warning creating constraint: {str(e)}", True)
-                # Create full-text index for __Entity__ nodes (db_name, name, id, title)
+                        log_message(f"Warning creating document constraint: {str(e)}", True)
+                
+                try:
+                    session.run("""
+                    CREATE CONSTRAINT FOR (c:Chunk) REQUIRE (c.chunk_id, c.db_name) IS UNIQUE
+                    """)
+                    log_message("Created chunk ID+db_name composite constraint")
+                except Exception as e:
+                    if "EquivalentSchemaRuleAlreadyExists" in str(e):
+                        log_message("Chunk ID+db_name composite constraint already exists", True)
+                    else:
+                        log_message(f"Warning creating chunk constraint: {str(e)}", True)
+                
+                try:
+                    session.run("""
+                    CREATE CONSTRAINT FOR (e:__Entity__) REQUIRE (e.id, e.db_name) IS UNIQUE
+                    """)
+                    log_message("Created entity ID+db_name composite constraint")
+                except Exception as e:
+                    if "EquivalentSchemaRuleAlreadyExists" in str(e):
+                        log_message("Entity ID+db_name composite constraint already exists", True)
+                    else:
+                        log_message(f"Warning creating entity constraint: {str(e)}", True)
+                # Create full-text indexes for better search performance
                 try:
                     session.run("""
                     CALL db.index.fulltext.createNodeIndex(
@@ -408,14 +901,44 @@ class Neo4jDatabaseManager:
                     log_message("Created full-text index on __Entity__ (db_name, name, id, title)")
                 except Exception as e:
                     if "An equivalent index already exists" in str(e):
-                        log_message("Full-text index already exists", True)
+                        log_message("Entity full-text index already exists", True)
                     else:
-                        log_message(f"Error creating full-text index: {str(e)}", True)
+                        log_message(f"Error creating entity full-text index: {str(e)}", True)
+                
+                try:
+                    session.run("""
+                    CALL db.index.fulltext.createNodeIndex(
+                        'documentFullTextIndex',
+                        ['Document'],
+                        ['db_name', 'title', 'content']
+                    )
+                    """)
+                    log_message("Created full-text index on Document (db_name, title, content)")
+                except Exception as e:
+                    if "An equivalent index already exists" in str(e):
+                        log_message("Document full-text index already exists", True)
+                    else:
+                        log_message(f"Error creating document full-text index: {str(e)}", True)
+                
+                try:
+                    session.run("""
+                    CALL db.index.fulltext.createNodeIndex(
+                        'chunkFullTextIndex',
+                        ['Chunk'],
+                        ['db_name', 'content', 'title']
+                    )
+                    """)
+                    log_message("Created full-text index on Chunk (db_name, content, title)")
+                except Exception as e:
+                    if "An equivalent index already exists" in str(e):
+                        log_message("Chunk full-text index already exists", True)
+                    else:
+                        log_message(f"Error creating chunk full-text index: {str(e)}", True)
                 # Create a simple node to ensure we have at least one node in the graph
                 try:
                     session.run("""
-                    MERGE (d:Document {document_id: 'placeholder', content: 'Initial placeholder document'})
-                    """)
+                    MERGE (d:Document {document_id: 'placeholder', db_name: $db_name, content: 'Initial placeholder document'})
+                    """, db_name=self.db_name)
                     log_message("Created placeholder document node")
                 except Exception as e:
                     log_message(f"Warning creating placeholder: {str(e)}", True)
@@ -431,6 +954,14 @@ class Neo4jDatabaseManager:
                     self.embedding_function = embedding_function
                     self.database = database
                     self.db_name = db_name
+                
+                def _generate_chunk_id(self, document_id, content, chunk_idx=None):
+                    """Generate a stable chunk ID based on document ID and content hash"""
+                    import hashlib
+                    content_hash = hashlib.md5(content.encode('utf-8')).hexdigest()
+                    if chunk_idx is not None:
+                        return f"{document_id}_{chunk_idx}_{content_hash}"
+                    return f"{document_id}_{content_hash}"
                 
                 def add_documents(self, documents):
                     """Add documents to the vector store with batch processing for better performance"""
@@ -518,18 +1049,26 @@ class Neo4jDatabaseManager:
                                                     continue
                                                 
                                                 try:
-                                                    # Create document node with embedding
+                                                    # Create content-hash-based chunk ID for stability
+                                                    chunk_id = self._generate_chunk_id(metadata["document_id"], metadata["content"], idx)
+                                                    
                                                     tx.run("""
-                                                    MERGE (d:Document {document_id: $doc_id, db_name: $db_name})
-                                                    SET d.content = $content,
-                                                        d.title = $title,
-                                                        d.embedding = $embedding
+                                                    MERGE (c:Chunk {chunk_id: $chunk_id, db_name: $db_name})
+                                                    SET c.content = $content,
+                                                        c.title = $title,
+                                                        c.document_id = $document_id,
+                                                        c.embedding = $embedding,
+                                                        c.updated_at = datetime()
+                                                    WITH c
+                                                    MERGE (d:Document {document_id: $document_id, db_name: $db_name})
+                                                    MERGE (c)-[:PART_OF]->(d)
                                                     """, 
-                                                    doc_id=metadata["document_id"], 
+                                                    chunk_id=chunk_id,
+                                                    db_name=self.db_name,
                                                     content=metadata["content"], 
-                                                    title=metadata["title"], 
-                                                    embedding=embeddings_batch[idx],
-                                                    db_name=self.db_name)
+                                                    title=metadata["title"],
+                                                    document_id=metadata["document_id"],
+                                                    embedding=embeddings_batch[idx])
                                                     
                                                     # Add metadata as properties in a single query
                                                     if metadata["raw_metadata"]:
@@ -567,8 +1106,8 @@ class Neo4jDatabaseManager:
                         log_message(f"Error in batch document processing: {str(e)}", True)
                         return False
                 
-                def similarity_search(self, query, k=5):
-                    """Search for similar documents"""
+                def similarity_search(self, query, k=1000, filter_dict=None):
+                    """Search for similar documents with optional filtering"""
                     # Get embedding for the query
                     try:
                         query_embedding = self.embedding_function.embed_query(query)
@@ -576,22 +1115,35 @@ class Neo4jDatabaseManager:
                         log_message(f"Error generating query embedding: {str(e)}", True)
                         return []
                     
-                    # In Neo4j 4.x without GDS, we'll implement a basic vector similarity using Cypher
+                    # Build filter clause for document filtering
+                    filter_clause = ""
+                    params = {"query_embedding": query_embedding, "k": k, "db_name": self.db_name}
+                    
+                    if filter_dict and "document_id" in filter_dict:
+                        doc_ids = filter_dict["document_id"]
+                        if doc_ids:
+                            filter_clause = "AND c.document_id IN $doc_ids"
+                            params["doc_ids"] = doc_ids
+                            log_message(f"[VECTOR STORE] Filtering by document IDs: {doc_ids}")
+                    
+                    # FIXED: Query Chunk embeddings instead of Document embeddings
                     with self.driver.session(database=self.database) as session:
-                        result = session.run("""
-                        MATCH (d:Document {db_name: $db_name})
-                        WHERE d.embedding IS NOT NULL
-                        WITH d, 
-                             REDUCE(dot = 0.0, i IN RANGE(0, SIZE(d.embedding) - 1) | 
-                                dot + d.embedding[i] * $query_embedding[i]) /
-                             (SQRT(REDUCE(norm = 0.0, i IN RANGE(0, SIZE(d.embedding) - 1) | 
-                                norm + d.embedding[i] * d.embedding[i])) *
+                        cypher_query = f"""
+                        MATCH (c:Chunk {{db_name: $db_name}})
+                        WHERE c.embedding IS NOT NULL {filter_clause}
+                        WITH c, 
+                             REDUCE(dot = 0.0, i IN RANGE(0, SIZE(c.embedding) - 1) | 
+                                dot + c.embedding[i] * $query_embedding[i]) /
+                             (SQRT(REDUCE(norm = 0.0, i IN RANGE(0, SIZE(c.embedding) - 1) | 
+                                norm + c.embedding[i] * c.embedding[i])) *
                               SQRT(REDUCE(norm = 0.0, i IN RANGE(0, SIZE($query_embedding) - 1) | 
                                 norm + $query_embedding[i] * $query_embedding[i]))) AS score
                         ORDER BY score DESC 
                         LIMIT $k
-                        RETURN d.content AS content, d.title AS title, d.document_id AS document_id, d.priority AS priority, score
-                        """, query_embedding=query_embedding, k=k, db_name=self.db_name)
+                        RETURN c.content AS content, c.title AS title, c.document_id AS document_id, c.chunk_id AS chunk_id, score
+                        """
+                        
+                        result = session.run(cypher_query, **params)
                         
                         # Convert results to Document objects
                         documents = []
@@ -600,8 +1152,9 @@ class Neo4jDatabaseManager:
                             metadata = {
                                 "document_id": record["document_id"],
                                 "title": record["title"],
+                                "chunk_id": record["chunk_id"],
                                 "score": record["score"],
-                                "priority": record["priority"] if record["priority"] is not None else "Medium"
+                                "priority": "Medium"  # Default priority, will be updated later if available
                             }
                             
                             # Create Document object
@@ -713,14 +1266,14 @@ class Neo4jDatabaseManager:
                         "title": title,
                         "content": content,
                         "priority": safe_metadata.get("priority", "Medium"),
-                        "updated_at": "datetime()",  # Will be evaluated by Neo4j
                         "db_name": logical_db_name,
                         **metadata_props
                     }
                     # Use a plain string for the Cypher query and SET d += $all_props
                     query = '''
                     MERGE (d:Document {document_id: $document_id, db_name: $db_name})
-                    SET d += $all_props
+                    SET d += $all_props,
+                        d.updated_at = datetime()
                     '''
                     tx.run(query, document_id=document_id, db_name=logical_db_name, all_props=all_props)
                     log_message(f"Created document node with {len(metadata_props)} metadata properties")
@@ -740,17 +1293,23 @@ class Neo4jDatabaseManager:
                     lc_metadata["document_id"] = document_id
                     lc_metadata["title"] = title
                     
-                    # Use more aggressive chunking for better vector embedding performance
-                    text_splitter = RecursiveCharacterTextSplitter(
-                        chunk_size=800,  # Larger chunks for better Neo4j performance
-                        chunk_overlap=50  # Minimal overlap to reduce redundancy
-                    )
-                    
-                    # Split document into chunks
-                    docs = text_splitter.create_documents(
-                        texts=[content],
-                        metadatas=[lc_metadata]
-                    )
+                    # Handle XLSX batches differently - no chunking to preserve batch integrity
+                    if safe_metadata.get("is_xlsx_batch", False):
+                        # For XLSX batches, treat the entire batch as one chunk
+                        docs = [Document(page_content=content, metadata=lc_metadata)]
+                        log_message(f"XLSX batch (rows {safe_metadata.get('row_start', 'unknown')}-{safe_metadata.get('row_end', 'unknown')}) processed as single chunk")
+                    else:
+                        # Use more aggressive chunking for better vector embedding performance
+                        text_splitter = RecursiveCharacterTextSplitter(
+                            chunk_size=800,  # Larger chunks for better Neo4j performance
+                            chunk_overlap=50  # Minimal overlap to reduce redundancy
+                        )
+                        
+                        # Split document into chunks
+                        docs = text_splitter.create_documents(
+                            texts=[content],
+                            metadatas=[lc_metadata]
+                        )
                     
                     # Add to vector store - this now uses batching internally with our optimized method
                     start_time = time.time()
@@ -762,45 +1321,8 @@ class Neo4jDatabaseManager:
                     log_message(f"Error adding document to vector store: {str(e)}", True)
                     # Continue even if vector store addition fails - we still have the graph data
             
-            # STEP 2.5: Add Chunk nodes and PART_OF relationships to Neo4j
-            try:
-                # Use the same chunking as for the vector store
-                from langchain.text_splitter import RecursiveCharacterTextSplitter
-                text_splitter = RecursiveCharacterTextSplitter(
-                    chunk_size=800,
-                    chunk_overlap=50
-                )
-                lc_metadata = safe_metadata.copy()
-                lc_metadata["document_id"] = document_id
-                lc_metadata["title"] = title
-                docs = text_splitter.create_documents(
-                    texts=[content],
-                    metadatas=[lc_metadata]
-                )
-                with self.driver.session(database=self.database) as session:
-                    def create_chunks_tx(tx):
-                        for i, chunk in enumerate(docs):
-                            chunk_id = f"{document_id}_{i}"
-                            tx.run(
-                                """
-                                MERGE (c:Chunk {chunk_id: $chunk_id, db_name: $db_name})
-                                SET c.content = $content,
-                                    c.title = $title,
-                                    c.document_id = $document_id
-                                WITH c
-                                MATCH (d:Document {document_id: $document_id, db_name: $db_name})
-                                MERGE (c)-[:PART_OF]->(d)
-                                """,
-                                chunk_id=chunk_id,
-                                db_name=logical_db_name,
-                                content=chunk.page_content,
-                                title=title,
-                                document_id=document_id
-                            )
-                    session.write_transaction(create_chunks_tx)
-                log_message(f"Added {len(docs)} Chunk nodes for document {document_id}")
-            except Exception as e:
-                log_message(f"Error creating Chunk nodes: {str(e)}", True)
+            # STEP 2.5: Chunk nodes are now created by the vector store with embeddings
+            # No need to create them separately here
             
             # STEP 3: Add to knowledge graph (optimized version)
             start_time = time.time()
@@ -835,29 +1357,71 @@ class Neo4jDatabaseManager:
                 log_message("Neo4j connection not available", True)
                 return False
             db_name = db_name or self.db_name or self.database
-            # Check if document exists
+            
+            # Check if this is a base document that might have XLSX row documents
+            base_doc_exists = False
             with self.driver.session(database=self.database) as session:
                 result = session.run(
                     "MATCH (d:Document {document_id: $id, db_name: $db_name}) RETURN count(d) AS count",
                     id=document_id,
                     db_name=db_name
                 )
-                doc_exists = result.single()["count"] > 0
-            if not doc_exists:
-                log_message(f"Document {document_id} not found in database for db_name {db_name}")
-                return False
-            # STEP 1: Remove from Neo4j database
+                base_doc_exists = result.single()["count"] > 0
+            
+            # Check if there are any XLSX batch documents for this base document
+            xlsx_batch_docs_exist = False
             with self.driver.session(database=self.database) as session:
-                # Delete document node and relationships
-                session.run(
-                    """
-                    MATCH (d:Document {document_id: $id, db_name: $db_name})
-                    DETACH DELETE d
-                    """,
-                    id=document_id,
+                result = session.run(
+                    "MATCH (d:Document {db_name: $db_name}) WHERE d.document_id STARTS WITH $base_id + '_batch_' RETURN count(d) AS count",
+                    base_id=document_id,
                     db_name=db_name
                 )
-            log_message(f"Document {document_id} removed from database for db_name {db_name}")
+                xlsx_batch_docs_exist = result.single()["count"] > 0
+            
+            if not base_doc_exists and not xlsx_batch_docs_exist:
+                log_message(f"Document {document_id} and its XLSX batches not found in database for db_name {db_name}")
+                return False
+            
+            # STEP 1: Remove from Neo4j database
+            with self.driver.session(database=self.database) as session:
+                # Delete the base document and all its XLSX batch documents, along with their chunks
+                session.run(
+                    """
+                    MATCH (d:Document {db_name: $db_name})
+                    WHERE d.document_id = $id OR d.document_id STARTS WITH $base_id + '_batch_'
+                    OPTIONAL MATCH (c:Chunk {db_name: $db_name})
+                    WHERE c.document_id = $id OR c.document_id STARTS WITH $base_id + '_batch_'
+                    DETACH DELETE d, c
+                    """,
+                    id=document_id,
+                    base_id=document_id,
+                    db_name=db_name
+                )
+                
+                # STEP 1.5: Clean up orphaned entities
+                session.run(
+                    """
+                    MATCH (e:__Entity__ {db_name: $db_name})
+                    WHERE NOT EXISTS((e)-[:CONTAINS]-(:Document {db_name: $db_name}))
+                    AND NOT EXISTS((e)-[:CONTAINS]-(:Chunk {db_name: $db_name}))
+                    DETACH DELETE e
+                    """,
+                    db_name=db_name
+                )
+            
+            deleted_count = 0
+            if base_doc_exists:
+                deleted_count += 1
+            if xlsx_batch_docs_exist:
+                with self.driver.session(database=self.database) as session:
+                    result = session.run(
+                        "MATCH (d:Document {db_name: $db_name}) WHERE d.document_id STARTS WITH $base_id + '_batch_' RETURN count(d) AS count",
+                        base_id=document_id,
+                        db_name=db_name
+                    )
+                    deleted_count += result.single()["count"]
+            
+            log_message(f"Document {document_id} and {deleted_count - 1} XLSX batch documents removed from database for db_name {db_name}")
             return True
         except Exception as e:
             log_message(f"Error removing document from database: {str(e)}", True)
@@ -872,14 +1436,24 @@ class Neo4jDatabaseManager:
             db_name = db_name or self.db_name or self.database
             # STEP 1: Delete all documents from Neo4j database
             with self.driver.session(database=self.database) as session:
-                # Delete all document nodes and their relationships for the current db_name
+                # Delete all document nodes, chunk nodes, and their relationships for the current db_name
                 # Exclude the placeholder document
                 session.run("""
                     MATCH (d:Document {db_name: $db_name})
                     WHERE d.document_id <> 'placeholder'
-                    DETACH DELETE d
+                    OPTIONAL MATCH (c:Chunk {db_name: $db_name})
+                    DETACH DELETE d, c
                 """, db_name=db_name)
-                log_message(f"Deleted all documents from Neo4j database for db_name {db_name}")
+                
+                # Clean up orphaned entities
+                session.run("""
+                    MATCH (e:__Entity__ {db_name: $db_name})
+                    WHERE NOT EXISTS((e)-[:CONTAINS]-(:Document {db_name: $db_name}))
+                    AND NOT EXISTS((e)-[:CONTAINS]-(:Chunk {db_name: $db_name}))
+                    DETACH DELETE e
+                """, db_name=db_name)
+                
+                log_message(f"Deleted all documents and orphaned entities from Neo4j database for db_name {db_name}")
             # STEP 2: Reinitialize vector store to clear it (if needed)
             if LANGCHAIN_AVAILABLE and self.vector_store:
                 try:
@@ -905,7 +1479,8 @@ class Neo4jDatabaseManager:
                 result = session.run("""
                     MATCH (d:Document {db_name: $db_name})
                     WHERE d.title IS NOT NULL AND d.title <> 'None' AND d.document_id <> 'placeholder'
-                    RETURN d.document_id as id, d.title as title, COUNT((d)-[:CONTAINS]->()) as chunks, 
+                    OPTIONAL MATCH (c:Chunk {db_name: $db_name})-[:PART_OF]->(d)
+                    RETURN d.document_id as id, d.title as title, COUNT(c) as chunks, 
                            d.priority as priority
                     ORDER BY d.title
                 """, db_name=db_name)
@@ -916,7 +1491,7 @@ class Neo4jDatabaseManager:
             log_message(f"Error getting document list: {str(e)}", True)
             return []
     
-    def query_similar_text(self, query, limit=5, use_graph=False, filters=None):
+    def query_similar_text(self, query, limit=1000, use_graph=False, filters=None):
         """
         Query for similar text chunks using vector store or graph relationships,
         with advanced metadata filtering and strict db_name isolation.
@@ -932,6 +1507,9 @@ class Neo4jDatabaseManager:
             params = {"query": query.lower(), "limit": limit, "db_name": logical_db_name}
             if filters:
                 for key, value in filters.items():
+                    if key == "document_id":
+                        # Handle document_id specially for IN clause
+                        continue  # We'll handle this separately in the graph search
                     filter_clauses.append(f"d.{key} = ${{key}}")
                     params[key] = value
             filter_str = " AND ".join(filter_clauses)
@@ -955,28 +1533,37 @@ class Neo4jDatabaseManager:
                     return results
                 except Exception as e:
                     log_message(f"Error querying vector store: {str(e)}", True)
-            # METHOD 2: Graph search (NOT filtered by user query)
+            # METHOD 2: Graph search (WITH document filtering)
             with self.driver.session(database=self.database) as session:
                 if use_graph:
                     try:
-                        # Neo4j 4.x compatible: For each document, find the chunk with the highest degree (most connected), no APOC, no window functions
+                        # Build document filter clause and parameters
+                        doc_filter_clause = ""
+                        if filters and "document_id" in filters:
+                            doc_ids = filters["document_id"]
+                            if doc_ids:
+                                # Create IN clause for document filtering with proper parameter binding
+                                doc_filter_clause = "AND d.document_id IN $doc_ids"
+                                params["doc_ids"] = doc_ids
+                                log_message(f"[GRAPH FILTER] Filtering by document IDs: {doc_ids}")
+                        
+                        # Enhanced graph search with relevance scoring and document filtering (FIXED: Allow multiple chunks per document)
                         cypher = (
                             "MATCH (d:Document {db_name: $db_name})\n"
-                            "WHERE d.document_id <> 'placeholder'\n"
-                            "CALL {\n"
-                            "  WITH d\n"
-                            "  MATCH (c:Chunk {db_name: $db_name})-[:PART_OF]->(d)\n"
-                            "  OPTIONAL MATCH (c)-[:CONTAINS]->(e:__Entity__ {db_name: $db_name})\n"
-                            "  WITH c, collect(DISTINCT coalesce(e.name, e.id, e.title)) AS related_entities, size((c)--()) AS degree\n"
-                            "  ORDER BY degree DESC\n"
-                            "  RETURN c, related_entities, degree\n"
-                            "  LIMIT 1\n"
-                            "}\n"
-                            "RETURN d, c, related_entities, degree\n"
-                            "ORDER BY degree DESC\n"
+                            f"WHERE d.document_id <> 'placeholder' {doc_filter_clause}\n"
+                            "WITH d, \n"
+                            "     CASE \n"
+                            "        WHEN toLower(d.content) CONTAINS toLower($query) THEN 2.0\n"
+                            "        ELSE 1.0 \n"
+                            "     END AS relevance_score\n"
+                            "MATCH (c:Chunk {db_name: $db_name})-[:PART_OF]->(d)\n"
+                            "OPTIONAL MATCH (c)-[:CONTAINS]->(e:__Entity__ {db_name: $db_name})\n"
+                            "WITH d, c, collect(DISTINCT coalesce(e.name, e.id, e.title)) AS related_entities, size((c)--()) AS degree, relevance_score\n"
+                            "ORDER BY relevance_score DESC, degree DESC, d.priority DESC\n"
                             "LIMIT $limit\n"
+                            "RETURN d, c, related_entities, degree, relevance_score\n"
                         )
-                        log_message("Running graph search Cypher query (top chunk per document, Neo4j 4.x, no APOC):")
+                        log_message("Running graph search Cypher query (multiple chunks per document, Neo4j 4.x, no APOC):")
                         log_message(f"Cypher: {cypher}")
                         log_message(f"Params: {params}")
                         result = session.run(cypher, params)
@@ -1001,6 +1588,7 @@ class Neo4jDatabaseManager:
                             metadata.update({k: v for k, v in c.items() if k not in metadata})
                             metadata["related_entities"] = record.get("related_entities", [])
                             metadata["score"] = record["degree"]
+                            metadata["relevance_score"] = record.get("relevance_score", 1.0)
                             metadata["source"] = "graph_search"
                             log_message(f"[GRAPH SEARCH RESULT] Title: {metadata.get('title')}, Document ID: {metadata.get('document_id')}, Chunk ID: {c.get('chunk_id')}, db_name: {metadata.get('db_name')}")
                             doc = Document(
@@ -1018,19 +1606,26 @@ class Neo4jDatabaseManager:
                                 doc.metadata["priority_value"] = priority_value
                                 doc.metadata["priority"] = priority
                             documents = sorted(documents, key=lambda doc: (doc.metadata.get("priority_value", 2), doc.metadata.get("score", 0.0)), reverse=True)
-                        log_message(f"Found {len(documents)} similar documents using graph search (top chunk per document, Neo4j 4.x, no APOC)")
+                        log_message(f"Found {len(documents)} similar documents using graph search (multiple chunks per document, Neo4j 4.x, no APOC)")
                         return documents
                     except Exception as e:
                         log_message(f"Error in graph document retrieval: {str(e)}", True)
                         return []
                 else:
-                    # Fallback: basic full-text search in Neo4j
+                    # Enhanced text search with relevance scoring and match counting
                     result = session.run("""
                     MATCH (d:Document {db_name: $db_name})
-                    WHERE d.document_id <> 'placeholder' AND toLower(d.content) CONTAINS toLower($query)
-                    RETURN d.content AS content, d.title AS title, d.document_id AS document_id, d.priority AS priority, 1 AS score
-                    LIMIT $limit
-                    """, {"query": query, "limit": limit, "db_name": logical_db_name})
+                    WHERE d.document_id <> 'placeholder' AND toLower(d.content) CONTAINS toLower($search_query)
+                    WITH d, 
+                         LENGTH(SPLIT(toLower(d.content), toLower($search_query))) - 1 AS match_count,
+                         CASE 
+                            WHEN toLower(d.content) CONTAINS toLower($search_query) THEN 2.0
+                            ELSE 1.0 
+                         END AS relevance_score
+                    ORDER BY match_count DESC, relevance_score DESC, d.priority DESC
+                    LIMIT $max_limit
+                    RETURN d.content AS content, d.title AS title, d.document_id AS document_id, d.priority AS priority, match_count AS score
+                    """, {"search_query": query, "max_limit": limit, "db_name": logical_db_name})
                     try:
                         from langchain_core.documents import Document
                     except ImportError:
@@ -1081,21 +1676,25 @@ class Neo4jDatabaseManager:
                 
             # Create relationship
             with self.driver.session(database=self.database) as session:
+                # Sanitize relationship type for use as Neo4j relationship type
+                sanitized_rel_type = self._sanitize_relationship_type(relationship_type)
+                
                 result = session.run(
-                    """
-                    MATCH (source:Document {document_id: $source_id, db_name: $db_name})
-                    MATCH (target:Document {document_id: $target_id, db_name: $db_name})
+                    f"""
+                    MATCH (source:Document {{document_id: $source_id, db_name: $db_name}})
+                    MATCH (target:Document {{document_id: $target_id, db_name: $db_name}})
                     WITH source, target
-                    MERGE (source)-[r:RELATED_TO]->(target)
+                    MERGE (source)-[r:{sanitized_rel_type}]->(target)
                     SET r.type = $rel_type,
-                        r += $properties
+                        r += $properties,
+                        r.updated_at = datetime()
                     RETURN count(r) AS count
                     """,
                     source_id=source_id,
                     target_id=target_id,
                     rel_type=relationship_type,
                     properties=properties,
-                    db_name=self.database
+                    db_name=self.db_name
                 )
                 
                 created = result.single()["count"] > 0
@@ -1116,6 +1715,17 @@ class Neo4jDatabaseManager:
             if not self.connected:
                 log_message("Not connected to Neo4j", True)
                 return False
+            
+            # Initialize logging for KG ingestion
+            log_message(f"[KG INGESTION] Starting knowledge graph ingestion for document_id: {document_id}, db_name: {self.db_name}")
+            
+            # Track entities and relationships for logging
+            total_entities_extracted = 0
+            total_entities_written = 0
+            total_relationships_extracted = 0
+            total_relationships_written = 0
+            extracted_entities = []
+            extracted_relationships = []
                 
             # Import required libraries
             required_libs = [
@@ -1137,8 +1747,8 @@ class Neo4jDatabaseManager:
                     missing_libs.append(f"{lib}: {str(e)}")
             
             if missing_libs:
-                log_message(f"Some required libraries for knowledge graph are missing: {', '.join(missing_libs)}", True)
-                log_message("Knowledge graph features will be limited. Document will still be available for vector search.", True)
+                log_message(f"[KG INGESTION] [ERROR] Required libraries for knowledge graph are missing: {', '.join(missing_libs)}", True)
+                log_message(f"[KG INGESTION] [WARNING] Knowledge graph features will be limited for document {document_id}. Document will still be available for vector search.", True)
                 # We'll still create the base document node so it can be found by vector search
                 with self.driver.session(database=self.database) as session:
                     session.run("""
@@ -1146,8 +1756,8 @@ class Neo4jDatabaseManager:
                     SET d.title = $title,
                         d.content = $content,
                         d.updated_at = datetime()
-                    """, doc_id=document_id, title=title, content=content, db_name=self.database)
-                    log_message("Created placeholder document node")
+                    """, doc_id=document_id, title=title, content=content, db_name=self.db_name)
+                    log_message(f"[KG INGESTION] [WARNING] Created placeholder document node for {document_id} - missing required libraries")
                 return False
                 
             # We have all required libs - extract the imported modules
@@ -1177,37 +1787,53 @@ class Neo4jDatabaseManager:
             # Initialize LLM and graph transformer
             llm = None
             try:
-                api_key = os.environ.get("AZURE_OPENAI_API_KEY")
-                api_base = os.environ.get("AZURE_OPENAI_ENDPOINT")
+                # Get model configuration
+                model_config = self.config.get("models", {}).get(self.model_key)
+                if not model_config:
+                    log_message(f"{self.model_key} model configuration not found", True)
+                    raise ValueError(f"{self.model_key} model configuration not found")
                 
-                # Load config to get deployment name
-                config_path = os.path.join(get_app_path(), "config.json")
-                try:
-                    with open(config_path, 'r') as f:
-                        config = json.load(f)
-                except Exception as e:
-                    log_message(f"Error loading config: {str(e)}", True)
-                    config = {}
+                # Get API key from environment
+                api_key = os.environ.get(model_config.get("api_key_env"))
+                if not api_key:
+                    log_message(f"API key not found for {self.model_key}", True)
+                    raise ValueError(f"API key not found for {self.model_key}")
                 
-                # Get Azure OpenAI configuration
-                model_config = config.get("models", {}).get("azure", {})
-                deployment_name = model_config.get("deployment_name", "gpt-4")
-                api_version = model_config.get("api_version", "2024-08-01-preview")  # Updated to latest version that supports json_schema
-                
-                if api_key and api_base:
+                if self.model_key == "azure":
+                    # Get Azure OpenAI configuration
+                    api_base = os.environ.get(model_config.get("api_base_env"))
+                    api_version = model_config.get("api_version")
+                    deployment = model_config.get("deployment_name")
+                    
+                    if not all([api_base, api_version, deployment]):
+                        log_message("Missing Azure configuration parameters", True)
+                        raise ValueError("Missing Azure configuration parameters")
+                    
+                    # Initialize Azure OpenAI for graph extraction
                     from langchain_openai import AzureChatOpenAI
                     llm = AzureChatOpenAI(
-                        temperature=0.2,  # Slightly higher temperature for more creative extraction
-                        azure_deployment=deployment_name,
+                        temperature=0.2,  # Slightly higher temperature for creative extraction
+                        azure_deployment=deployment,
                         openai_api_key=api_key,
                         azure_endpoint=api_base,
                         api_version=api_version,
-                        max_tokens=4000   # Ensure enough output tokens
+                        max_tokens=4000   # Legacy hardcoded value - will be overridden by token profile
                     )
                     log_message("Using Azure OpenAI for knowledge graph extraction")
+                elif self.model_key == "openai":
+                    # Initialize OpenAI for graph extraction
+                    from langchain_openai import ChatOpenAI
+                    model_name = model_config.get("model_name", "gpt-4o-mini")
+                    llm = ChatOpenAI(
+                        api_key=api_key,
+                        model=model_name,
+                        temperature=0.2,  # Slightly higher temperature for creative extraction
+                        max_tokens=4000   # Legacy hardcoded value - will be overridden by token profile
+                    )
+                    log_message("Using OpenAI for knowledge graph extraction")
                 else:
-                    log_message("Azure OpenAI API key or endpoint not found", True)
-                    raise ValueError("Azure OpenAI API key or endpoint not available")
+                    log_message(f"Unsupported model provider: {self.model_key}", True)
+                    raise ValueError(f"Unsupported model provider: {self.model_key}")
             except Exception as e:
                 log_message(f"Error initializing OpenAI LLM: {str(e)}", True)
                 try:
@@ -1215,8 +1841,8 @@ class Neo4jDatabaseManager:
                     llm = ChatOllama(model="llama3", temperature=0)
                     log_message("Using Ollama for knowledge graph extraction")
                 except Exception as ollama_err:
-                    log_message(f"Error initializing Ollama LLM: {str(ollama_err)}", True)
-                    log_message("No suitable LLM available for graph transformation", True)
+                    log_message(f"[KG INGESTION] [ERROR] Error initializing Ollama LLM: {str(ollama_err)}", True)
+                    log_message(f"[KG INGESTION] [ERROR] No suitable LLM available for graph transformation for document {document_id}", True)
                     # Still create the document node at minimum
                     with self.driver.session(database=self.database) as session:
                         session.run("""
@@ -1224,8 +1850,8 @@ class Neo4jDatabaseManager:
                         SET d.title = $title,
                             d.content = $content,
                             d.updated_at = datetime()
-                        """, doc_id=document_id, title=title, content=content, db_name=self.database)
-                        log_message("Created placeholder document node")
+                        """, doc_id=document_id, title=title, content=content, db_name=self.db_name)
+                        log_message(f"[KG INGESTION] [WARNING] Created placeholder document node for {document_id} - no LLM available for KG extraction")
                     return False
             
             # Create graph transformer and convert documents
@@ -1283,19 +1909,63 @@ class Neo4jDatabaseManager:
                     # Process parallel in smaller batches for better performance
                     graph_documents = llm_transformer.convert_to_graph_documents(chunks[:max_chunks])
                     
-                    # Debug: Log the structure of graph documents
+                    # Log extracted entities and relationships from all graph documents
                     for i, graph_doc in enumerate(graph_documents):
                         has_nodes = hasattr(graph_doc, 'nodes') and bool(graph_doc.nodes)
                         has_relationships = hasattr(graph_doc, 'relationships') and bool(graph_doc.relationships)
-                        log_message(f"Graph document {i}: Has nodes: {has_nodes}, Has relationships: {has_relationships}")
+                        
+                        # Log entities
                         if has_nodes:
-                            log_message(f"  - Node count: {len(graph_doc.nodes)}")
-                            for j, node in enumerate(graph_doc.nodes[:3]):  # Log first 3 nodes
-                                log_message(f"  - Node {j}: Type: {node.type if hasattr(node, 'type') else 'Unknown'}, ID: {node.id if hasattr(node, 'id') else 'Unknown'}")
+                            chunk_entities = []
+                            for node in graph_doc.nodes:
+                                node_id = getattr(node, 'id', None)
+                                node_name = node.properties.get('name') if hasattr(node, 'properties') and node.properties else None
+                                node_type = node.type if hasattr(node, 'type') else "Entity"
+                                entity_info = {
+                                    'id': node_id,
+                                    'name': node_name,
+                                    'type': node_type
+                                }
+                                chunk_entities.append(entity_info)
+                                extracted_entities.append(entity_info)
+                                total_entities_extracted += 1
+                            
+                            log_message(f"[KG INGESTION] Chunk {i}: Extracted {len(chunk_entities)} entities")
+                            for entity in chunk_entities:
+                                log_message(f"[KG INGESTION]   - Entity: {entity['type']} - {entity['name'] or entity['id']}")
+                        
+                        # Log relationships
                         if has_relationships:
-                            log_message(f"  - Relationship count: {len(graph_doc.relationships)}")
-                            for j, rel in enumerate(graph_doc.relationships[:3]):  # Log first 3 relationships
-                                log_message(f"  - Relationship {j}: Type: {rel.type}, Source: {rel.source.id if hasattr(rel.source, 'id') else 'Unknown'}, Target: {rel.target.id if hasattr(rel.target, 'id') else 'Unknown'}")
+                            chunk_relationships = []
+                            for rel in graph_doc.relationships:
+                                if (hasattr(rel, 'source') and hasattr(rel.source, 'id') and 
+                                    hasattr(rel, 'target') and hasattr(rel.target, 'id')):
+                                    source_id = rel.source.id
+                                    target_id = rel.target.id
+                                    rel_type = rel.type if hasattr(rel, 'type') else "RELATED_TO"
+                                    relationship_info = {
+                                        'source': source_id,
+                                        'target': target_id,
+                                        'type': rel_type
+                                    }
+                                    chunk_relationships.append(relationship_info)
+                                    extracted_relationships.append(relationship_info)
+                                    total_relationships_extracted += 1
+                            
+                            log_message(f"[KG INGESTION] Chunk {i}: Extracted {len(chunk_relationships)} relationships")
+                            for rel in chunk_relationships:
+                                log_message(f"[KG INGESTION]   - Relationship: {rel['source']} --[{rel['type']}]--> {rel['target']}")
+                    
+                    # Log summary of extraction
+                    if total_entities_extracted == 0:
+                        log_message(f"[KG INGESTION] [WARNING] No entities extracted from document {document_id}")
+                    else:
+                        log_message(f"[KG INGESTION] Total entities extracted: {total_entities_extracted}")
+                    
+                    if total_relationships_extracted == 0:
+                        log_message(f"[KG INGESTION] [WARNING] No relationships extracted from document {document_id}")
+                    else:
+                        log_message(f"[KG INGESTION] Total relationships extracted: {total_relationships_extracted}")
                     
                     # Add to graph database with batch processing
                     with self.driver.session(database=self.database) as session:
@@ -1305,28 +1975,28 @@ class Neo4jDatabaseManager:
                         SET d.title = $title,
                             d.content = $content,
                             d.updated_at = datetime()
-                        """, doc_id=document_id, title=title, content=content, db_name=self.database)
+                        """, doc_id=document_id, title=title, content=content, db_name=self.db_name)
                         
-                        # Create relationships to other documents (simple ALL_DOCUMENTS relationship)
-                        # This ensures that all documents are connected in the graph
-                        session.run("""
-                        MATCH (d:Document {db_name: $db_name})
-                        MATCH (other:Document {db_name: $db_name})
-                        WHERE other.document_id <> $doc_id AND other.document_id <> 'placeholder'
-                        WITH d, other
-                        LIMIT 100
-                        MERGE (d)-[:ALL_DOCUMENTS]->(other)
-                        """, doc_id=document_id, db_name=self.database)
+                        # Create top-k similarity links instead of ALL_DOCUMENTS mesh
+                        # This ensures meaningful document-to-document edges without creating graph noise
+                        self._create_similarity_links(document_id, self.db_name, max_links=5)
                         
                         # Process graph documents - use transactions for batching
                         def create_kg_tx(tx, graph_doc, doc_id, chunk_idx):
                             nodes_created = {}
                             created_kg_nodes = False
+                            chunk_entities_written = 0
+                            chunk_relationships_written = 0
                             # Create entity nodes
                             if hasattr(graph_doc, 'nodes') and graph_doc.nodes:
                                 def normalize_value(val):
                                     if isinstance(val, str):
-                                        return val.strip().lower()
+                                        normalized = val.strip().lower()
+                                        # If the normalized value is too long, use a hash
+                                        if len(normalized) > 100:
+                                            import hashlib
+                                            return hashlib.md5(normalized.encode('utf-8')).hexdigest()
+                                        return normalized
                                     return val
                                 for node in graph_doc.nodes:
                                     # Normalize entity properties
@@ -1345,30 +2015,38 @@ class Neo4jDatabaseManager:
                                             if key not in ('id', 'name', 'title') and isinstance(value, (str, int, float, bool)):
                                                 node_properties[key] = normalize_value(value)
                                     node_type = node.type if hasattr(node, 'type') else "Entity"
+                                    # Sanitize node type for use as label
+                                    sanitized_type = self._sanitize_entity_type(node_type)
+                                    # Use dynamic labels: both __Entity__ for indexing and semantic type for queries
+                                    # Use MERGE with ON CREATE and ON MATCH to handle existing entities properly
                                     query = f"""
                                     MERGE (e:__Entity__ {{id: $node_id, db_name: $db_name}})
-                                    SET e.node_type = $node_type,
-                                        e += $props
+                                    ON CREATE SET e:{sanitized_type},
+                                                  e.node_type = $node_type,
+                                                  e += $props,
+                                                  e.updated_at = datetime()
+                                    ON MATCH SET e:{sanitized_type},
+                                                 e.node_type = $node_type,
+                                                 e += $props,
+                                                 e.updated_at = datetime()
                                     WITH e
                                     MATCH (d:Document {{document_id: $doc_id, db_name: $db_name}})
                                     MERGE (d)-[:CONTAINS]->(e)
                                     """
-                                    tx.run(query, node_id=node_properties['id'], node_type=node_type,
-                                         props=node_properties, doc_id=doc_id, db_name=self.database)
-                                    nodes_created[node_properties['id']] = node_type
-                                    created_kg_nodes = True
-                                    # PATCH: Also link Chunk to Entity for this chunk
-                                    chunk_id = f"{doc_id}_{chunk_idx}"
-                                    tx.run(
-                                        '''
-                                        MATCH (c:Chunk {chunk_id: $chunk_id, db_name: $db_name})
-                                        MATCH (e:__Entity__ {id: $node_id, db_name: $db_name})
-                                        MERGE (c)-[:CONTAINS]->(e)
-                                        ''',
-                                        chunk_id=chunk_id,
-                                        node_id=node_properties['id'],
-                                        db_name=self.database
-                                    )
+                                    try:
+                                        tx.run(query, node_id=node_properties['id'], node_type=node_type,
+                                             props=node_properties, doc_id=doc_id, db_name=self.db_name)
+                                        nodes_created[node_properties['id']] = node_type
+                                        created_kg_nodes = True
+                                        chunk_entities_written += 1
+                                    except Exception as entity_error:
+                                        # Log the error but continue processing other entities
+                                        log_message(f"[KG INGESTION] [ERROR] Error creating entity {node_properties['id']}: {str(entity_error)}", True)
+                                        # Still mark as created to avoid breaking the flow
+                                        nodes_created[node_properties['id']] = node_type
+                                        created_kg_nodes = True
+                                    # Note: Chunk-to-Entity linking is handled by the vector store
+                                    # when chunks are created with actual content
                             # Create relationships in batch if nodes were created
                             if created_kg_nodes and hasattr(graph_doc, 'relationships') and graph_doc.relationships:
                                 for rel in graph_doc.relationships:
@@ -1383,29 +2061,64 @@ class Neo4jDatabaseManager:
                                                 for key, value in rel.properties.items():
                                                     if isinstance(value, (str, int, float, bool)):
                                                         rel_properties[key] = value
+                                            
+                                            # Sanitize relationship type for use as Neo4j relationship type
+                                            sanitized_rel_type = self._sanitize_relationship_type(rel_type)
+                                            
                                             query = f"""
-                                            MATCH (source:`__Entity__` {{id: $source_id}})
-                                            MATCH (target:`__Entity__` {{id: $target_id}})
+                                            MATCH (source:`__Entity__` {{id: $source_id, db_name: $db_name}})
+                                            MATCH (target:`__Entity__` {{id: $target_id, db_name: $db_name}})
                                             WHERE source <> target
-                                            MERGE (source)-[r:RELATED_TO]->(target)
-                                            SET r.type = $rel_type,
-                                                r += $props
+                                            MERGE (source)-[r:{sanitized_rel_type}]->(target)
+                                            ON CREATE SET r.type = $rel_type,
+                                                          r += $props,
+                                                          r.updated_at = datetime()
+                                            ON MATCH SET r.type = $rel_type,
+                                                         r += $props,
+                                                         r.updated_at = datetime()
                                             """
-                                            tx.run(query, source_id=source_id, target_id=target_id, 
-                                                 rel_type=rel_type, props=rel_properties)
-                            return created_kg_nodes
+                                            try:
+                                                tx.run(query, source_id=source_id, target_id=target_id, 
+                                                     rel_type=rel_type, props=rel_properties, db_name=self.db_name)
+                                                chunk_relationships_written += 1
+                                            except Exception as rel_error:
+                                                # Log the error but continue processing other relationships
+                                                log_message(f"[KG INGESTION] [ERROR] Error creating relationship {rel_type} between {source_id} and {target_id}: {str(rel_error)}", True)
+                            return created_kg_nodes, chunk_entities_written, chunk_relationships_written
                         # Process each graph document with its own transaction
                         for chunk_idx, graph_doc in enumerate(graph_documents):
                             if not (hasattr(graph_doc, 'nodes') and graph_doc.nodes):
                                 continue
-                            created = session.write_transaction(create_kg_tx, graph_doc, document_id, chunk_idx)
+                            result = session.write_transaction(create_kg_tx, graph_doc, document_id, chunk_idx)
+                            if isinstance(result, tuple):
+                                created, chunk_entities_written, chunk_relationships_written = result
+                            else:
+                                created = result
+                                chunk_entities_written = 0
+                                chunk_relationships_written = 0
+                            
                             if created:
-                                log_message(f"Added knowledge graph elements for document {document_id}, chunk {chunk_idx}")
+                                log_message(f"[KG INGESTION] Chunk {chunk_idx}: Wrote {chunk_entities_written} entities and {chunk_relationships_written} relationships to Neo4j")
+                                total_entities_written += chunk_entities_written
+                                total_relationships_written += chunk_relationships_written
+                    
+                    # Log final summary of KG ingestion
+                    log_message(f"[KG INGESTION] [SUMMARY] Document {document_id} ({self.db_name}):")
+                    log_message(f"[KG INGESTION]   - Entities extracted: {total_entities_extracted}, written: {total_entities_written}")
+                    log_message(f"[KG INGESTION]   - Relationships extracted: {total_relationships_extracted}, written: {total_relationships_written}")
+                    
+                    if total_entities_written == 0:
+                        log_message(f"[KG INGESTION] [WARNING] No entities were successfully written to Neo4j for document {document_id}")
+                    
+                    if total_relationships_written == 0:
+                        log_message(f"[KG INGESTION] [WARNING] No relationships were successfully written to Neo4j for document {document_id}")
+                    
+                    log_message(f"[KG INGESTION] Knowledge graph ingestion completed for document {document_id}")
                 
                     return True
                 except Exception as e:
-                    log_message(f"Error in knowledge graph processing: {str(e)}", True)
-                    log_message(traceback.format_exc(), True)
+                    log_message(f"[KG INGESTION] [ERROR] Error in knowledge graph processing for document {document_id}: {str(e)}", True)
+                    log_message(f"[KG INGESTION] [ERROR] Traceback: {traceback.format_exc()}", True)
                     # Create basic document node anyway
                     with self.driver.session(database=self.database) as session:
                         session.run("""
@@ -1413,22 +2126,80 @@ class Neo4jDatabaseManager:
                         SET d.title = $title,
                             d.content = $content,
                             d.updated_at = datetime()
-                        """, doc_id=document_id, title=title, content=content, db_name=self.database)
+                        """, doc_id=document_id, title=title, content=content, db_name=self.db_name)
+                    log_message(f"[KG INGESTION] [ERROR] Created placeholder document node for {document_id} due to processing failure")
                     return False
             
+            log_message(f"[KG INGESTION] [WARNING] No LLM available for knowledge graph extraction for document {document_id}")
             return False
         except Exception as e:
-            log_message(f"Error in knowledge graph processing: {str(e)}", True)
-            log_message(traceback.format_exc(), True)
+            log_message(f"[KG INGESTION] [ERROR] Critical error in knowledge graph processing for document {document_id}: {str(e)}", True)
+            log_message(f"[KG INGESTION] [ERROR] Critical traceback: {traceback.format_exc()}", True)
             return False
 
     def cleanup_old_documents_without_db_name(self):
         try:
-            with self.driver.session(database="neo4j") as session:
+            with self.driver.session(database=self.database) as session:
                 session.run("MATCH (d:Document) WHERE NOT EXISTS(d.db_name) DETACH DELETE d")
-            log_message("Cleaned up old Document nodes without db_name property.")
+                session.run("MATCH (c:Chunk) WHERE NOT EXISTS(c.db_name) DETACH DELETE c")
+                session.run("MATCH (e:__Entity__) WHERE NOT EXISTS(e.db_name) DETACH DELETE e")
+            log_message("Cleaned up old nodes without db_name property.")
         except Exception as e:
-            log_message(f"Error cleaning up old Document nodes: {str(e)}", True)
+            log_message(f"Error cleaning up old nodes: {str(e)}", True)
+    
+    def _create_similarity_links(self, document_id, db_name, max_links=5):
+        """Create top-k similarity links between documents instead of ALL_DOCUMENTS mesh"""
+        try:
+            with self.driver.session(database=self.database) as session:
+                session.run("""
+                MATCH (d:Document {document_id: $doc_id, db_name: $db_name})
+                MATCH (other:Document {db_name: $db_name})
+                WHERE other.document_id <> $doc_id AND other.document_id <> 'placeholder'
+                WITH d, other, 
+                     // Simple similarity based on title overlap
+                     size([word IN split(toLower(d.title), ' ') WHERE word IN split(toLower(other.title), ' ')]) as similarity
+                ORDER BY similarity DESC
+                LIMIT $max_links
+                MERGE (d)-[:SIMILAR_TO {similarity: similarity, updated_at: datetime()}]->(other)
+                """, doc_id=document_id, db_name=db_name, max_links=max_links)
+        except Exception as e:
+            log_message(f"Error creating similarity links: {str(e)}", True)
+    
+    def _sanitize_relationship_type(self, rel_type):
+        """Sanitize relationship type for use as Neo4j relationship type"""
+        if not rel_type:
+            return "RELATED_TO"
+        
+        # Sanitize the relationship type
+        sanitized = rel_type.replace(' ', '_').replace('-', '_').replace('.', '_').upper()
+        
+        # Remove any non-alphanumeric characters except underscores
+        import re
+        sanitized = re.sub(r'[^A-Z0-9_]', '', sanitized)
+        
+        # Ensure it's not too long and not empty
+        if len(sanitized) > 50 or not sanitized:
+            return "RELATED_TO"
+        
+        return sanitized
+    
+    def _sanitize_entity_type(self, entity_type):
+        """Sanitize entity type for use as Neo4j label"""
+        if not entity_type:
+            return "ENTITY"
+        
+        # Sanitize the entity type
+        sanitized = entity_type.replace(' ', '_').replace('-', '_').replace('.', '_').upper()
+        
+        # Remove any non-alphanumeric characters except underscores
+        import re
+        sanitized = re.sub(r'[^A-Z0-9_]', '', sanitized)
+        
+        # Ensure it's not too long and not empty
+        if len(sanitized) > 50 or not sanitized:
+            return "ENTITY"
+        
+        return sanitized
 
     def delete_everything(self):
         """Delete ALL nodes, relationships, constraints, and indexes from the Neo4j database (irreversible)"""
@@ -1477,10 +2248,11 @@ class EmbeddedNeo4jServer:
     NEO4J_PORT = 7687  # Default Bolt port
     
     def __init__(self, base_path=None):
+        # Use stable data path for Neo4j database
         self.base_path = base_path or APP_PATH
-        self.server_dir = os.path.join(self.base_path, "Neo4jDB", "neo4j-server")
-        self.data_dir = os.path.join(self.base_path, "Neo4jDB", "data")
-        self.logs_dir = os.path.join(self.base_path, "Neo4jDB", "logs")
+        self.server_dir = os.path.join(DB_ROOT, "neo4j-server")
+        self.data_dir = os.path.join(DB_ROOT, "data")
+        self.logs_dir = os.path.join(DB_ROOT, "logs")
         self.process = None
         self.running = False
         
@@ -1736,7 +2508,7 @@ class EmbeddedNeo4jServer:
                     os.environ["PATH"] = os.path.join(java_home, "bin") + path_separator + os.environ.get("PATH", "")
                     
                     # Create Neo4j configuration directory if it doesn't exist
-                    neo4j_conf_dir = os.path.join(self.base_path, "Neo4jDB", "neo4j-server", "conf")
+                    neo4j_conf_dir = os.path.join(self.server_dir, "conf")
                     os.makedirs(neo4j_conf_dir, exist_ok=True)
                     
                     # Create wrapper configuration file
@@ -1836,10 +2608,10 @@ class EmbeddedNeo4jServer:
             system = platform.system().lower()
             if system == "windows":
                 url = f"https://dist.neo4j.org/neo4j-community-{self.NEO4J_VERSION}-windows.zip"
-                archive_path = os.path.join(self.base_path, "Neo4jDB", "neo4j.zip")
+                archive_path = os.path.join(DB_ROOT, "neo4j.zip")
             else:  # Linux or macOS
                 url = f"https://dist.neo4j.org/neo4j-community-{self.NEO4J_VERSION}-unix.tar.gz"
-                archive_path = os.path.join(self.base_path, "Neo4jDB", "neo4j.tar.gz")
+                archive_path = os.path.join(DB_ROOT, "neo4j.tar.gz")
             
             # Download the archive
             response = requests.get(url, stream=True)
@@ -1858,13 +2630,13 @@ class EmbeddedNeo4jServer:
             # Extract the archive
             if system == "windows":
                 with zipfile.ZipFile(archive_path, 'r') as zip_ref:
-                    zip_ref.extractall(os.path.join(self.base_path, "Neo4jDB"))
+                    zip_ref.extractall(DB_ROOT)
             else:
                 with tarfile.open(archive_path, 'r:gz') as tar_ref:
-                    tar_ref.extractall(os.path.join(self.base_path, "Neo4jDB"))
+                    tar_ref.extractall(DB_ROOT)
             
             # Rename the extracted directory
-            extracted_dir = os.path.join(self.base_path, "Neo4jDB", f"neo4j-community-{self.NEO4J_VERSION}")
+            extracted_dir = os.path.join(DB_ROOT, f"neo4j-community-{self.NEO4J_VERSION}")
             if os.path.exists(extracted_dir):
                 if os.path.exists(self.server_dir):
                     shutil.rmtree(self.server_dir)
@@ -2053,7 +2825,7 @@ dbms.connector.bolt.thread_pool_max_size=40
             os.environ['PRESERVE_NEO4J_DATA'] = 'True'
             
             # Create a preservation marker file
-            preserve_marker = os.path.join(self.base_path, "Neo4jDB", ".preserve")
+            preserve_marker = os.path.join(DB_ROOT, ".preserve")
             if not os.path.exists(preserve_marker):
                 os.makedirs(os.path.dirname(preserve_marker), exist_ok=True)
                 with open(preserve_marker, 'w') as f:
@@ -2389,7 +3161,7 @@ dbms.connector.bolt.thread_pool_max_size=40
                 log_message("Neo4j data preservation is enabled. Only removing lock files...")
                 
                 # Clean up store_lock files that can cause lock issues
-                data_dir = os.path.join(self.base_path, "Neo4jDB", "data")
+                data_dir = self.data_dir
                 if os.path.exists(data_dir):
                     # Remove only lock files that might be causing issues
                     for root, dirs, files in os.walk(data_dir):
@@ -2409,7 +3181,7 @@ dbms.connector.bolt.thread_pool_max_size=40
             log_message("Cleaning up database files to resolve potential corruption...")
             
             # Clean up store_lock files that can cause lock issues
-            data_dir = os.path.join(self.base_path, "Neo4jDB", "data")
+            data_dir = self.data_dir
             if os.path.exists(data_dir):
                 # Remove store_lock files that might be causing issues
                 for root, dirs, files in os.walk(data_dir):
@@ -2423,7 +3195,7 @@ dbms.connector.bolt.thread_pool_max_size=40
                                 log_message(f"Error removing lock file {lock_file}: {str(e)}", True)
             
             # Remove databases directory
-            db_dir = os.path.join(self.base_path, "Neo4jDB", "data", "databases")
+            db_dir = os.path.join(self.data_dir, "databases")
             if os.path.exists(db_dir):
                 try:
                     shutil.rmtree(db_dir)
@@ -2432,7 +3204,7 @@ dbms.connector.bolt.thread_pool_max_size=40
                     log_message(f"Error removing databases directory: {str(e)}", True)
             
             # Remove transactions directory
-            tx_dir = os.path.join(self.base_path, "Neo4jDB", "data", "transactions")
+            tx_dir = os.path.join(self.data_dir, "transactions")
             if os.path.exists(tx_dir):
                 try:
                     shutil.rmtree(tx_dir)
@@ -2674,7 +3446,7 @@ class PromptLibraryDialog(wx.Dialog):
         
         self.mode = mode
         self.current_prompt = current_prompt
-        self.prompts_dir = os.path.join(APP_PATH, "Prompts")
+        self.prompts_dir = os.path.join(DATA_PATH, "Prompts")
         self.selected_prompt = None
         
         # Create a panel and main sizer
@@ -2731,7 +3503,7 @@ class PromptLibraryDialog(wx.Dialog):
         # Clear the list
         self.prompt_list.Clear()
         
-        # Get all JSON and TXT files from the Prompts directory
+        # Try to load from stable data path first
         if os.path.exists(self.prompts_dir):
             prompt_files = [f for f in os.listdir(self.prompts_dir) 
                            if os.path.isfile(os.path.join(self.prompts_dir, f)) 
@@ -2741,6 +3513,19 @@ class PromptLibraryDialog(wx.Dialog):
             for prompt_file in prompt_files:
                 prompt_name = os.path.splitext(prompt_file)[0]
                 self.prompt_list.Append(prompt_name)
+        else:
+            # Try to load from legacy app directory for backward compatibility
+            legacy_prompts_dir = os.path.join(APP_PATH, "Prompts")
+            if os.path.exists(legacy_prompts_dir):
+                log_message("Loading prompts from legacy app directory")
+                prompt_files = [f for f in os.listdir(legacy_prompts_dir) 
+                               if os.path.isfile(os.path.join(legacy_prompts_dir, f)) 
+                               and (f.lower().endswith('.json') or f.lower().endswith('.txt'))]
+                
+                # Add each file to the list (without extension)
+                for prompt_file in prompt_files:
+                    prompt_name = os.path.splitext(prompt_file)[0]
+                    self.prompt_list.Append(prompt_name)
     
     def on_delete_prompt(self, event):
         selected_idx = self.prompt_list.GetSelection()
@@ -2754,9 +3539,15 @@ class PromptLibraryDialog(wx.Dialog):
                                      wx.YES_NO | wx.ICON_QUESTION)
             
             if dialog.ShowModal() == wx.ID_YES:
-                # Create paths for both possible extensions
+                # Create paths for both possible extensions (try stable path first, then legacy)
                 json_path = os.path.join(self.prompts_dir, f"{prompt_name}.json") 
                 txt_path = os.path.join(self.prompts_dir, f"{prompt_name}.txt")
+                
+                # If not found in stable path, try legacy app directory
+                if not os.path.exists(json_path) and not os.path.exists(txt_path):
+                    legacy_prompts_dir = os.path.join(APP_PATH, "Prompts")
+                    json_path = os.path.join(legacy_prompts_dir, f"{prompt_name}.json")
+                    txt_path = os.path.join(legacy_prompts_dir, f"{prompt_name}.txt")
                 deleted = False
                 
                 # Try to delete JSON file if it exists
@@ -2792,9 +3583,15 @@ class PromptLibraryDialog(wx.Dialog):
                 prompt_name = self.prompt_list.GetString(selected_idx)
                 self.selected_prompt = prompt_name
                 
-                # Try JSON format first
+                # Try JSON format first from stable data path
                 json_path = os.path.join(self.prompts_dir, f"{prompt_name}.json")
                 txt_path = os.path.join(self.prompts_dir, f"{prompt_name}.txt")
+                
+                # If not found in stable path, try legacy app directory
+                if not os.path.exists(json_path) and not os.path.exists(txt_path):
+                    legacy_prompts_dir = os.path.join(APP_PATH, "Prompts")
+                    json_path = os.path.join(legacy_prompts_dir, f"{prompt_name}.json")
+                    txt_path = os.path.join(legacy_prompts_dir, f"{prompt_name}.txt")
                 
                 # Check if JSON file exists
                 if os.path.exists(json_path):
@@ -3151,17 +3948,22 @@ class ResearchAssistantApp(wx.Frame):
         self.conversation_history = []
         self.documents = {}  # Filename -> Content
         self.document_priorities = {}  # Filename -> Priority (High, Medium, Low)
+        self.document_selections = {}  # Filename -> Boolean (checkbox state)
+        self.xlsx_metadata = {}  # Filename -> List of row metadata for XLSX files
         self.message_positions = []
         self.db_initialized = False
         self.neo4j_manager = None
         self.neo4j_server = None
         self.rag_chain = None
         
+        # Token mode management
+        self.token_mode = DEFAULT_TOKEN_MODE
+        
         # Multiple database pair management
         self.database_pairs = {}  # pair_name -> {neo4j_manager, neo4j_server, documents, document_priorities}
         self.current_pair_name = "default"
         self.db_name = f"pair_{self.current_pair_name}"
-        self.database_pairs_config_file = os.path.join(APP_PATH, "database_pairs_config.json")
+        self.database_pairs_config_file = os.path.join(DATA_PATH, "database_pairs_config.json")
         
         # Initialize streaming state
         self.current_streaming_response = None
@@ -3191,6 +3993,9 @@ class ResearchAssistantApp(wx.Frame):
         # Ensure db_name is updated after loading config
         self.db_name = f"pair_{self.current_pair_name}"
         
+        # Load document info for current database pair
+        self.load_document_info()
+        
         # Setup UI
         self.setup_ui()
         
@@ -3209,21 +4014,38 @@ class ResearchAssistantApp(wx.Frame):
         
         # Show the window
         self.Show()
+        
+        # Initialize status bar with token mode
+        token_profile = self.get_current_token_profile()
+        self.SetStatusText(f"Token Mode: {self.token_mode} (Input: {token_profile['input_budget']:,}, Output: {token_profile['output_budget']:,})")
     
     def load_database_pairs_config(self):
         """Load database pairs configuration from disk"""
         try:
+            # Try to load from stable data path first
             if os.path.exists(self.database_pairs_config_file):
                 with open(self.database_pairs_config_file, 'r') as f:
                     config = json.load(f)
                     self.database_pairs = config.get("database_pairs", {})
                     self.current_pair_name = config.get("current_pair_name", "default")
-                log_message(f"Loaded {len(self.database_pairs)} database pairs configuration")
+                log_message(f"Loaded {len(self.database_pairs)} database pairs configuration from stable data path")
             else:
-                # Initialize with default pair
-                self.database_pairs = {"default": {"created": time.time(), "description": "Default database pair"}}
-                self.current_pair_name = "default"
-                self.save_database_pairs_config()
+                # Try to load from legacy app directory for backward compatibility
+                legacy_config_file = os.path.join(APP_PATH, "database_pairs_config.json")
+                if os.path.exists(legacy_config_file):
+                    log_message("Loading database pairs configuration from legacy app directory")
+                    with open(legacy_config_file, 'r') as f:
+                        config = json.load(f)
+                        self.database_pairs = config.get("database_pairs", {})
+                        self.current_pair_name = config.get("current_pair_name", "default")
+                    log_message(f"Loaded {len(self.database_pairs)} database pairs configuration from legacy location")
+                    # Save to new location for future use
+                    self.save_database_pairs_config()
+                else:
+                    # Initialize with default pair
+                    self.database_pairs = {"default": {"created": time.time(), "description": "Default database pair"}}
+                    self.current_pair_name = "default"
+                    self.save_database_pairs_config()
         except Exception as e:
             log_message(f"Error loading database pairs config: {str(e)}", True)
             # Initialize with default pair on error
@@ -3251,7 +4073,9 @@ class ResearchAssistantApp(wx.Frame):
                 "created": time.time(),
                 "description": f"Database pair: {self.current_pair_name}",
                 "documents": {},
-                "document_priorities": {}
+                "document_priorities": {},
+                "document_selections": {},
+                "xlsx_metadata": {}
             }
         return self.database_pairs[self.current_pair_name]
     
@@ -3260,6 +4084,8 @@ class ResearchAssistantApp(wx.Frame):
         current_pair = self.get_current_pair_data()
         current_pair["documents"] = self.documents
         current_pair["document_priorities"] = self.document_priorities
+        current_pair["document_selections"] = self.document_selections
+        current_pair["xlsx_metadata"] = self.xlsx_metadata
         self.save_database_pairs_config()
     
     def switch_database_pair(self, pair_name):
@@ -3297,6 +4123,8 @@ class ResearchAssistantApp(wx.Frame):
             current_pair = self.get_current_pair_data()
             self.documents = current_pair.get("documents", {})
             self.document_priorities = current_pair.get("document_priorities", {})
+            self.document_selections = current_pair.get("document_selections", {})
+            self.xlsx_metadata = current_pair.get("xlsx_metadata", {})
             
             # Reset database state
             self.db_initialized = False
@@ -3332,7 +4160,9 @@ class ResearchAssistantApp(wx.Frame):
                 "created": time.time(),
                 "description": description or f"Database pair: {pair_name}",
                 "documents": {},
-                "document_priorities": {}
+                "document_priorities": {},
+                "document_selections": {},
+                "xlsx_metadata": {}
             }
             
             self.save_database_pairs_config()
@@ -3375,7 +4205,7 @@ class ResearchAssistantApp(wx.Frame):
             
             # Also save to legacy format for backward compatibility
             # Create Documents directory if it doesn't exist
-            documents_dir = os.path.join(self.base_path, "Documents")
+            documents_dir = DOCS_DIR
             os.makedirs(documents_dir, exist_ok=True)
             
             # Get list of filenames
@@ -3384,11 +4214,13 @@ class ResearchAssistantApp(wx.Frame):
             # Create document info to save
             document_info = {
                 "filenames": filenames,
-                "priorities": self.document_priorities
+                "priorities": self.document_priorities,
+                "selections": self.document_selections,
+                "xlsx_metadata": self.xlsx_metadata
             }
             
-            # Save to JSON file
-            info_path = os.path.join(self.base_path, "document_info.json")
+            # Save to JSON file in stable data path
+            info_path = os.path.join(DATA_PATH, "document_info.json")
             with open(info_path, 'w') as f:
                 json.dump(document_info, f, indent=2)
             
@@ -3403,11 +4235,20 @@ class ResearchAssistantApp(wx.Frame):
             current_pair = self.get_current_pair_data()
             self.documents = current_pair.get("documents", {})
             self.document_priorities = current_pair.get("document_priorities", {})
+            self.document_selections = current_pair.get("document_selections", {})
+            self.xlsx_metadata = current_pair.get("xlsx_metadata", {})
             
             # If no documents in current pair, try to load from legacy format
             if not self.documents:
-                # Check if document info file exists
-                info_path = os.path.join(self.base_path, "document_info.json")
+                # Check if document info file exists in stable data path first
+                info_path = os.path.join(DATA_PATH, "document_info.json")
+                if os.path.exists(info_path):
+                    log_message("Loading documents from stable data path")
+                else:
+                    # Fallback to app directory for backward compatibility
+                    info_path = os.path.join(self.base_path, "document_info.json")
+                    if os.path.exists(info_path):
+                        log_message("Loading documents from legacy app directory format")
                 if os.path.exists(info_path):
                     log_message("Loading documents from legacy format for backward compatibility")
                     
@@ -3418,9 +4259,11 @@ class ResearchAssistantApp(wx.Frame):
                     # Get list of filenames and priorities
                     filenames = document_info.get("filenames", [])
                     self.document_priorities = document_info.get("priorities", {})
+                    self.document_selections = document_info.get("selections", {})
+                    self.xlsx_metadata = document_info.get("xlsx_metadata", {})
                     
                     # Load each document from file
-                    documents_dir = os.path.join(self.base_path, "Documents")
+                    documents_dir = DOCS_DIR
                     for filename in filenames:
                         file_path = os.path.join(documents_dir, filename)
                         
@@ -3450,12 +4293,125 @@ class ResearchAssistantApp(wx.Frame):
                                     doc = docx.Document(file_path)
                                     for para in doc.paragraphs:
                                         content += para.text + "\n"
+                                    log_message(f"Successfully extracted content from DOCX: {filename}")
                                 except ImportError:
                                     content = f"[DOCX content not extracted - docx module not available]\n\nFile: {filename}"
+                                    log_message(f"Warning: python-docx module not available for {filename}", True)
+                                except Exception as e:
+                                    content = f"[DOCX content not extracted - error: {str(e)}]\n\nFile: {filename}"
+                                    log_message(f"Error extracting DOCX content from {filename}: {str(e)}", True)
+                            elif file_extension == '.xlsx':
+                                try:
+                                    import openpyxl
+                                    # XLSX processing with row integrity preservation and metadata
+                                    content = f"Excel File: {filename}\n\n"
+                                    
+                                    # Store XLSX metadata for each row
+                                    xlsx_metadata = []
+                                    
+                                    # Log memory before processing
+                                    log_memory_usage(f"Before processing {filename}")
+                                    
+                                    # Load workbook
+                                    workbook = openpyxl.load_workbook(file_path, read_only=True, data_only=True)
+                                    sheet_names = workbook.sheetnames
+                                    
+                                    log_message(f"Processing XLSX file: {filename} with {len(sheet_names)} sheets")
+                                    
+                                    for sheet_name in sheet_names:
+                                        try:
+                                            content += f"=== Sheet: {sheet_name} ===\n"
+                                            
+                                            # Get the worksheet
+                                            worksheet = workbook[sheet_name]
+                                            
+                                            # Process rows with integrity preservation
+                                            max_rows_to_process = 10000  # Limit total rows to prevent memory issues
+                                            rows_processed = 0
+                                            
+                                            # Get header row first
+                                            header_row = []
+                                            for cell in worksheet[1]:
+                                                header_row.append(str(cell.value) if cell.value is not None else "")
+                                            
+                                            # Add header to content
+                                            if any(header_row):
+                                                content += "Header: " + " | ".join(header_row) + "\n"
+                                                content += "-" * (len(" | ".join(header_row)) + 8) + "\n"
+                                            
+                                            # Process data rows
+                                            for row_idx, row in enumerate(worksheet.iter_rows(min_row=2, values_only=True), start=2):
+                                                if rows_processed >= max_rows_to_process:
+                                                    content += f"\n[Note: Showing first {max_rows_to_process} rows due to memory constraints]\n"
+                                                    break
+                                                
+                                                # Convert row to string while preserving row integrity
+                                                row_values = []
+                                                for cell_value in row:
+                                                    if cell_value is not None:
+                                                        # Handle different data types appropriately
+                                                        if isinstance(cell_value, (int, float)):
+                                                            row_values.append(str(cell_value))
+                                                        elif isinstance(cell_value, str):
+                                                            row_values.append(cell_value)
+                                                        else:
+                                                            row_values.append(str(cell_value))
+                                                    else:
+                                                        row_values.append("")
+                                                
+                                                # Join row values with separator to maintain row integrity
+                                                row_content = " | ".join(row_values)
+                                                if row_content.strip():  # Only add non-empty rows
+                                                    content += f"Row {row_idx}: {row_content}\n"
+                                                    
+                                                    # Store metadata for this row
+                                                    row_metadata = {
+                                                        "source_file": file_path,
+                                                        "sheet_name": sheet_name,
+                                                        "row_number": row_idx,
+                                                        "column_values": row_values.copy(),  # Store original cell values
+                                                        "header_row": header_row.copy() if header_row else []
+                                                    }
+                                                    xlsx_metadata.append(row_metadata)
+                                                    
+                                                    rows_processed += 1
+                                            
+                                            content += f"\n[Sheet '{sheet_name}' processed - {rows_processed} data rows shown]\n\n"
+                                            
+                                        except Exception as sheet_error:
+                                            log_message(f"Error processing sheet '{sheet_name}': {str(sheet_error)}", True)
+                                            content += f"[Error processing sheet '{sheet_name}']\n\n"
+                                    
+                                    # Close workbook to free memory
+                                    workbook.close()
+                                    
+                                    # Store XLSX metadata for later use
+                                    self.xlsx_metadata[filename] = xlsx_metadata
+                                    
+                                    # Final garbage collection and memory check
+                                    force_garbage_collection()
+                                    log_memory_usage(f"After processing {filename}")
+                                    
+                                    log_message(f"Successfully extracted content from XLSX: {filename} with {len(xlsx_metadata)} rows of metadata")
+                                    
+                                except ImportError:
+                                    content = f"[XLSX content not extracted - openpyxl module not available]\n\nFile: {filename}"
+                                    log_message(f"Warning: openpyxl module not available for {filename}", True)
+                                except Exception as e:
+                                    content = f"[XLSX content not extracted - error: {str(e)}]\n\nFile: {filename}"
+                                    log_message(f"Error extracting XLSX content from {filename}: {str(e)}", True)
                             else:
                                 # Plain text or markdown
-                                with open(file_path, 'r', encoding='utf-8') as f:
-                                    content = f.read()
+                                try:
+                                    with open(file_path, 'r', encoding='utf-8') as f:
+                                        content = f.read()
+                                except UnicodeDecodeError:
+                                    # Try another encoding if UTF-8 fails
+                                    try:
+                                        with open(file_path, 'r', encoding='latin-1') as f:
+                                            content = f.read()
+                                    except Exception as e:
+                                        content = f"[Error reading file: {str(e)}]\n\nFile: {filename}"
                             
                             # Store document content
                             self.documents[filename] = content
@@ -3482,8 +4438,8 @@ class ResearchAssistantApp(wx.Frame):
             
             # Set up Neo4j environment
             app_dir = os.path.dirname(os.path.abspath(sys.executable if getattr(sys, 'frozen', False) else __file__))
-            neo4j_dir = os.path.join(app_dir, 'Neo4jDB')
-            jre_dir = os.path.join(app_dir, 'jre')
+            neo4j_dir = DB_ROOT  # Use stable data path for Neo4j database
+            jre_dir = os.path.join(app_dir, 'jre')  # Keep JRE in app directory
             
             # Set environment variables
             os.environ['NEO4J_DB_PATH'] = neo4j_dir
@@ -3544,8 +4500,8 @@ class ResearchAssistantApp(wx.Frame):
             if hasattr(self, 'db_init_complete_callback') and self.db_init_complete_callback:
                 wx.PostEvent(self, DbInitEvent(success=False, error="Neo4j server startup timed out"))
         
-        # Start timeout timer
-        timeout = threading.Timer(120, timeout_handler)
+        # Start timeout timer (increased from 120 to 300 seconds for slower systems)
+        timeout = threading.Timer(300, timeout_handler)
         timeout.daemon = True
         timeout.start()
         
@@ -3554,7 +4510,7 @@ class ResearchAssistantApp(wx.Frame):
             preserve_data = os.environ.get('PRESERVE_NEO4J_DATA', 'True').lower() == 'true'
             
             # Check for a preservation marker file
-            preserve_marker = os.path.join(APP_PATH, "Neo4jDB", ".preserve")
+            preserve_marker = os.path.join(DB_ROOT, ".preserve")
             if os.path.exists(preserve_marker):
                 preserve_data = True
                 log_message("Neo4j data preservation marker file found")
@@ -3697,13 +4653,25 @@ class ResearchAssistantApp(wx.Frame):
                 wx.PostEvent(self, DbInitEvent(success=False, error="Failed to initialize embeddings"))
                 return
             
+            # Get the selected model key
+            model_key = None
+            model_name = self.model_choice.GetStringSelection()
+            for key, config in self.config.get("models", {}).items():
+                if config.get("name") == model_name:
+                    model_key = key
+                    break
+            
+            if not model_key:
+                model_key = "azure"  # Default to Azure OpenAI
+            
             # Initialize Neo4j database manager
             self.neo4j_manager = Neo4jDatabaseManager(
                 uri=f"bolt://localhost:{self.neo4j_server.NEO4J_PORT}",
                 username="neo4j",
                 password="neo4j_password",
                 database="neo4j",
-                db_name=self.db_name
+                db_name=self.db_name,
+                model_key=model_key
             )
             
             # Initialize vector store
@@ -3724,31 +4692,42 @@ class ResearchAssistantApp(wx.Frame):
     def get_embeddings_provider(self):
         """Initialize and return an embeddings provider"""
         try:
-            from langchain_openai import AzureOpenAIEmbeddings
-            from langchain_community.embeddings import FakeEmbeddings
+            # Get the selected model from combobox
+            model_name = self.model_choice.GetStringSelection()
             
-            # Load config
-            config_path = os.path.join(get_app_path(), "config.json")
-            try:
-                with open(config_path, 'r') as f:
-                    config = json.load(f)
-            except Exception as e:
-                log_message(f"Error loading config: {str(e)}", True)
-                config = {}
+            # Get model config from the config
+            model_config = None
+            model_key = None
+            for key, config in self.config.get("models", {}).items():
+                if config.get("name") == model_name:
+                    model_config = config
+                    model_key = key
+                    break
             
-            # Get Azure OpenAI configuration
-            model_config = config.get("models", {}).get("azure")
             if not model_config:
-                log_message("Azure OpenAI model configuration not found", True)
+                log_message(f"No configuration found for model: {model_name}", True)
+                return None
+            
+            # Import required modules
+            try:
+                from langchain_openai import OpenAIEmbeddings, AzureOpenAIEmbeddings
+                from langchain_community.embeddings import FakeEmbeddings
+            except ImportError:
+                log_message("Failed to import OpenAI embeddings modules", True)
                 return FakeEmbeddings(size=1536)
             
-            # Get Azure OpenAI configuration from environment
-            azure_key = os.environ.get(model_config.get("api_key_env", "AZURE_OPENAI_API_KEY"), "")
-            azure_endpoint = os.environ.get(model_config.get("api_base_env", "AZURE_OPENAI_ENDPOINT"), "")
-            api_version = model_config.get("api_version", "2024-02-15-preview")
-            embedding_deployment = model_config.get("embedding_deployment", "text-embedding-3-small")
-            
-            if azure_key and azure_endpoint:
+            # Initialize embeddings based on model type
+            if model_key == "azure":
+                # Get Azure OpenAI configuration from environment
+                azure_key = os.environ.get(model_config.get("api_key_env"))
+                azure_endpoint = os.environ.get(model_config.get("api_base_env"))
+                api_version = model_config.get("api_version")
+                embedding_deployment = model_config.get("embedding_deployment")
+                
+                if not all([azure_key, azure_endpoint, api_version, embedding_deployment]):
+                    log_message("Missing Azure configuration parameters", True)
+                    return FakeEmbeddings(size=1536)
+                
                 log_message("Using Azure OpenAI embeddings")
                 return AzureOpenAIEmbeddings(
                     azure_endpoint=azure_endpoint,
@@ -3756,12 +4735,29 @@ class ResearchAssistantApp(wx.Frame):
                     azure_deployment=embedding_deployment,
                     api_version=api_version
                 )
+            elif model_key == "openai":
+                # Get OpenAI configuration from environment
+                api_key = os.environ.get(model_config.get("api_key_env"))
+                if not api_key:
+                    log_message("OpenAI API key not found", True)
+                    return FakeEmbeddings(size=1536)
+                
+                # OpenAI embeddings
+                embedding_model = model_config.get("embedding_model", "text-embedding-3-small")
+                log_message("Using OpenAI embeddings")
+                return OpenAIEmbeddings(
+                    api_key=api_key,
+                    model=embedding_model
+                )
             else:
-                # Use fake embeddings for testing if no API key
-                log_message("Using fake embeddings (no Azure OpenAI API key or endpoint found)")
+                # Use fake embeddings for unsupported models
+                log_message(f"Embeddings not supported for model: {model_name}", True)
                 return FakeEmbeddings(size=1536)
+            
         except Exception as e:
-            log_message(f"Error initializing embeddings provider: {str(e)}", True)
+            log_message(f"Error initializing embeddings: {str(e)}", True)
+            log_message(traceback.format_exc(), True)
+            return FakeEmbeddings(size=1536)(f"Error initializing embeddings provider: {str(e)}", True)
             return None
     
     def force_java_config(self):
@@ -4188,6 +5184,7 @@ class ResearchAssistantApp(wx.Frame):
             self.model_choice = wx.Choice(model_panel, choices=model_names)
             if default_model_name in model_names:
                 self.model_choice.SetStringSelection(default_model_name)
+            self.model_choice.Bind(wx.EVT_CHOICE, self.on_model_change)
             model_sizer.Add(self.model_choice, 1, wx.EXPAND)
             
             # Add settings button
@@ -4198,6 +5195,38 @@ class ResearchAssistantApp(wx.Frame):
             
             model_panel.SetSizer(model_sizer)
             right_sizer.Add(model_panel, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 10)
+            
+            # Token Mode Selection
+            token_mode_panel = wx.Panel(right_panel)
+            token_mode_sizer = wx.BoxSizer(wx.HORIZONTAL)
+            
+            token_mode_label = wx.StaticText(token_mode_panel, label="Token Mode:")
+            token_mode_sizer.Add(token_mode_label, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 5)
+            
+            # Create radio buttons for token modes
+            self.token_mode_quick = wx.RadioButton(token_mode_panel, label="Quick", style=wx.RB_GROUP)
+            self.token_mode_standard = wx.RadioButton(token_mode_panel, label="Standard")
+            self.token_mode_deep = wx.RadioButton(token_mode_panel, label="Deep")
+            
+            # Set default selection
+            if self.token_mode == "Quick":
+                self.token_mode_quick.SetValue(True)
+            elif self.token_mode == "Deep":
+                self.token_mode_deep.SetValue(True)
+            else:
+                self.token_mode_standard.SetValue(True)
+            
+            # Bind events
+            self.token_mode_quick.Bind(wx.EVT_RADIOBUTTON, self.on_token_mode_change)
+            self.token_mode_standard.Bind(wx.EVT_RADIOBUTTON, self.on_token_mode_change)
+            self.token_mode_deep.Bind(wx.EVT_RADIOBUTTON, self.on_token_mode_change)
+            
+            token_mode_sizer.Add(self.token_mode_quick, 0, wx.RIGHT, 10)
+            token_mode_sizer.Add(self.token_mode_standard, 0, wx.RIGHT, 10)
+            token_mode_sizer.Add(self.token_mode_deep, 0)
+            
+            token_mode_panel.SetSizer(token_mode_sizer)
+            right_sizer.Add(token_mode_panel, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 10)
             
             # Chat management buttons
             chat_management_panel = wx.Panel(right_panel)
@@ -4269,10 +5298,10 @@ class ResearchAssistantApp(wx.Frame):
         """Handle document upload button event"""
         try:
             # Create and show the file dialog
-            wildcard = "All files (*.*)|*.*|PDF Files (*.pdf)|*.pdf|DOCX Files (*.docx)|*.docx|Text Files (*.txt)|*.txt|Markdown Files (*.md)|*.md"
+            wildcard = "All files (*.*)|*.*|PDF Files (*.pdf)|*.pdf|DOCX Files (*.docx)|*.docx|Text Files (*.txt)|*.txt|Excel Files (*.xlsx)|*.xlsx|Markdown Files (*.md)|*.md"
             dialog = wx.FileDialog(
                 self, message="Choose a file to upload",
-                defaultDir=os.path.join(self.base_path, "Documents"),
+                defaultDir=DOCS_DIR,
                 defaultFile="",
                 wildcard=wildcard,
                 style=wx.FD_OPEN | wx.FD_FILE_MUST_EXIST | wx.FD_MULTIPLE
@@ -4286,7 +5315,7 @@ class ResearchAssistantApp(wx.Frame):
             dialog.Destroy()
             
             # Documents directory
-            documents_dir = os.path.join(self.base_path, "Documents")
+            documents_dir = DOCS_DIR
             os.makedirs(documents_dir, exist_ok=True)
             
             # Process each selected file
@@ -4364,9 +5393,110 @@ class ResearchAssistantApp(wx.Frame):
                             doc = docx.Document(dest_path)
                             for para in doc.paragraphs:
                                 content += para.text + "\n"
+                            log_message(f"Successfully extracted content from DOCX: {filename}")
                         except ImportError:
                             # Fallback if python-docx is not installed
                             content = f"[DOCX content not extracted - docx module not available]\n\nFile: {filename}"
+                            log_message(f"Warning: python-docx module not available for {filename}", True)
+                        except Exception as e:
+                            content = f"[DOCX content not extracted - error: {str(e)}]\n\nFile: {filename}"
+                            log_message(f"Error extracting DOCX content from {filename}: {str(e)}", True)
+                    elif file_extension == '.xlsx':
+                        try:
+                            import openpyxl
+                            # XLSX processing with row integrity preservation and metadata
+                            content = f"Excel File: {filename}\n\n"
+                            
+                            # Store XLSX metadata for each row
+                            xlsx_metadata = []
+                            
+                            # Load workbook
+                            workbook = openpyxl.load_workbook(dest_path, read_only=True, data_only=True)
+                            sheet_names = workbook.sheetnames
+                            
+                            log_message(f"Processing XLSX file: {filename} with {len(sheet_names)} sheets")
+                            
+                            for sheet_name in sheet_names:
+                                try:
+                                    content += f"=== Sheet: {sheet_name} ===\n"
+                                    
+                                    # Get the worksheet
+                                    worksheet = workbook[sheet_name]
+                                    
+                                    # Process rows with integrity preservation
+                                    max_rows_to_process = 10000  # Limit total rows to prevent memory issues
+                                    rows_processed = 0
+                                    
+                                    # Get header row first
+                                    header_row = []
+                                    for cell in worksheet[1]:
+                                        header_row.append(str(cell.value) if cell.value is not None else "")
+                                    
+                                    # Add header to content
+                                    if any(header_row):
+                                        content += "Header: " + " | ".join(header_row) + "\n"
+                                        content += "-" * (len(" | ".join(header_row)) + 8) + "\n"
+                                    
+                                    # Process data rows
+                                    for row_idx, row in enumerate(worksheet.iter_rows(min_row=2, values_only=True), start=2):
+                                        if rows_processed >= max_rows_to_process:
+                                            content += f"\n[Note: Showing first {max_rows_to_process} rows due to memory constraints]\n"
+                                            break
+                                        
+                                        # Convert row to string while preserving row integrity
+                                        row_values = []
+                                        for cell_value in row:
+                                            if cell_value is not None:
+                                                # Handle different data types appropriately
+                                                if isinstance(cell_value, (int, float)):
+                                                    row_values.append(str(cell_value))
+                                                elif isinstance(cell_value, str):
+                                                    row_values.append(cell_value)
+                                                else:
+                                                    row_values.append(str(cell_value))
+                                            else:
+                                                row_values.append("")
+                                        
+                                        # Join row values with separator to maintain row integrity
+                                        row_content = " | ".join(row_values)
+                                        if row_content.strip():  # Only add non-empty rows
+                                            content += f"Row {row_idx}: {row_content}\n"
+                                            
+                                            # Store metadata for this row
+                                            row_metadata = {
+                                                "source_file": dest_path,
+                                                "sheet_name": sheet_name,
+                                                "row_number": row_idx,
+                                                "column_values": row_values.copy(),  # Store original cell values
+                                                "header_row": header_row.copy() if header_row else []
+                                            }
+                                            xlsx_metadata.append(row_metadata)
+                                            
+                                            rows_processed += 1
+                                    
+                                    content += f"\n[Sheet '{sheet_name}' processed - {rows_processed} data rows shown]\n\n"
+                                    
+                                    # Force garbage collection after each sheet
+                                    force_garbage_collection()
+                                    
+                                except Exception as sheet_error:
+                                    log_message(f"Error processing sheet '{sheet_name}': {str(sheet_error)}", True)
+                                    content += f"[Error processing sheet '{sheet_name}']\n\n"
+                            
+                            # Close workbook to free memory
+                            workbook.close()
+                            
+                            # Store XLSX metadata in the documents dictionary for later use
+                            self.xlsx_metadata[filename] = xlsx_metadata
+                            
+                            log_message(f"Successfully extracted content from XLSX: {filename} with {len(xlsx_metadata)} rows of metadata")
+                            
+                        except ImportError:
+                            content = f"[XLSX content not extracted - openpyxl module not available]\n\nFile: {filename}"
+                            log_message(f"Warning: openpyxl module not available for {filename}", True)
+                        except Exception as e:
+                            content = f"[XLSX content not extracted - error: {str(e)}]\n\nFile: {filename}"
+                            log_message(f"Error extracting XLSX content from {filename}: {str(e)}", True)
                     else:
                         # Plain text or markdown
                         try:
@@ -4422,6 +5552,15 @@ class ResearchAssistantApp(wx.Frame):
             
             # Document checkbox
             doc_check = wx.CheckBox(doc_item_panel, label=filename)
+            # Set checkbox state based on saved selection
+            if filename in self.document_selections:
+                doc_check.SetValue(self.document_selections[filename])
+            else:
+                # Default to checked for new documents
+                doc_check.SetValue(True)
+                self.document_selections[filename] = True
+            # Bind checkbox change event to save state
+            doc_check.Bind(wx.EVT_CHECKBOX, lambda evt, name=filename: self.on_document_selection_change(evt, name))
             doc_item_sizer.Add(doc_check, 1, wx.EXPAND | wx.RIGHT, 5)
             
             # Delete button
@@ -4550,25 +5689,86 @@ class ResearchAssistantApp(wx.Frame):
                 import hashlib
                 doc_id = hashlib.md5(filename.encode()).hexdigest()
                 
-                # Add to database
-                log_message(f"Adding document {doc_id} to database: {filename}")
-                
                 # Get file extension to check if it's a PDF
                 file_extension = os.path.splitext(filename)[1].lower()
                 if file_extension == '.pdf':
                     log_message(f"Processing PDF document: {filename}")
                 
-                # Add to vector store
-                success = self.neo4j_manager.add_document(
-                    document_id=doc_id,
-                    title=filename,
-                    content=content,
-                    metadata={
-                        "filename": filename, 
-                        "file_type": file_extension[1:] if file_extension else "unknown",
-                        "priority": self.document_priorities.get(filename, "Medium")
-                    }
-                )
+                # Handle XLSX files differently - create batch documents for groups of rows
+                if file_extension == '.xlsx' and filename in self.xlsx_metadata:
+                    log_message(f"Processing XLSX document with {len(self.xlsx_metadata[filename])} rows using batch chunking: {filename}")
+                    
+                    # Process rows in batches
+                    xlsx_success = 0
+                    xlsx_metadata_list = self.xlsx_metadata[filename]
+                    
+                    # Group rows into batches
+                    for batch_start in range(0, len(xlsx_metadata_list), XLSX_BATCH_SIZE):
+                        batch_end = min(batch_start + XLSX_BATCH_SIZE, len(xlsx_metadata_list))
+                        batch_metadata = xlsx_metadata_list[batch_start:batch_end]
+                        
+                        # Create batch document ID
+                        batch_doc_id = f"{doc_id}_batch_{batch_start//XLSX_BATCH_SIZE + 1}"
+                        
+                        # Create batch content by joining multiple rows
+                        batch_content_parts = []
+                        row_numbers = []
+                        all_column_values = []
+                        
+                        for row_metadata in batch_metadata:
+                            row_content = f"Row {row_metadata['row_number']}: {' | '.join(row_metadata['column_values'])}"
+                            batch_content_parts.append(row_content)
+                            row_numbers.append(row_metadata['row_number'])
+                            all_column_values.append(row_metadata['column_values'])
+                        
+                        batch_content = "\n".join(batch_content_parts)
+                        
+                        # Create enhanced metadata for this batch
+                        batch_enhanced_metadata = {
+                            "filename": filename,
+                            "file_type": "xlsx",
+                            "priority": self.document_priorities.get(filename, "Medium"),
+                            "source_file": batch_metadata[0]["source_file"],  # Use first row's source file
+                            "sheet_name": batch_metadata[0]["sheet_name"],   # Use first row's sheet name
+                            "row_start": min(row_numbers),
+                            "row_end": max(row_numbers),
+                            "rows_included": row_numbers,
+                            "header_row": batch_metadata[0]["header_row"],   # Use first row's header
+                            "column_values": all_column_values,  # Keep all row data arrays
+                            "is_xlsx_batch": True,
+                            "batch_size": len(batch_metadata)
+                        }
+                        
+                        # Add this batch to the database
+                        batch_success = self.neo4j_manager.add_document(
+                            document_id=batch_doc_id,
+                            title=f"{filename} - Rows {min(row_numbers)}-{max(row_numbers)}",
+                            content=batch_content,
+                            metadata=batch_enhanced_metadata
+                        )
+                        
+                        if batch_success:
+                            xlsx_success += 1
+                            log_message(f"Added XLSX batch {batch_start//XLSX_BATCH_SIZE + 1} (rows {min(row_numbers)}-{max(row_numbers)}) to database")
+                    
+                    success = xlsx_success > 0
+                    log_message(f"Processed {xlsx_success} XLSX batches from {filename} (reduced from {len(xlsx_metadata_list)} individual rows)")
+                    
+                else:
+                    # Handle other file types normally
+                    log_message(f"Adding document {doc_id} to database: {filename}")
+                    
+                    # Add to vector store
+                    success = self.neo4j_manager.add_document(
+                        document_id=doc_id,
+                        title=filename,
+                        content=content,
+                        metadata={
+                            "filename": filename, 
+                            "file_type": file_extension[1:] if file_extension else "unknown",
+                            "priority": self.document_priorities.get(filename, "Medium")
+                        }
+                    )
                 
                 if success:
                     successful += 1
@@ -4738,7 +5938,7 @@ class ResearchAssistantApp(wx.Frame):
             )
     
     def refresh_document_list(self):
-        """Refresh the document list in the UI"""
+        """Refresh the document list in the UI with proper auto-refresh"""
         try:
             # Clear the current document list
             self.doc_sizer.Clear(True)
@@ -4747,11 +5947,36 @@ class ResearchAssistantApp(wx.Frame):
             for filename in sorted(self.documents.keys()):
                 self.add_document_to_ui(filename)
             
-            # Refresh the UI
+            # Force proper layout refresh
             self.doc_panel.Layout()
             self.doc_sizer.Layout()
+            
+            # Force the scrolled window to update
+            if hasattr(self, 'doc_scroll'):
+                self.doc_scroll.Layout()
+                self.doc_scroll.Refresh()
+            
+            # Force the main window to update
+            self.Layout()
+            self.Refresh()
+            
+            log_message(f"Document list refreshed: {len(self.documents)} documents")
         except Exception as e:
             log_message(f"Error refreshing document list: {str(e)}", True)
+    
+    def on_document_selection_change(self, event, filename):
+        """Handle document checkbox state change"""
+        try:
+            checkbox = event.GetEventObject()
+            is_checked = checkbox.GetValue()
+            self.document_selections[filename] = is_checked
+            
+            # Save document info to persist selection state
+            self.save_document_info()
+            
+            log_message(f"Document selection updated: {filename} = {is_checked}")
+        except Exception as e:
+            log_message(f"Error updating document selection: {str(e)}", True)
     
     def on_set_priorities(self, event):
         """Handle setting document priorities"""
@@ -4801,7 +6026,7 @@ class ResearchAssistantApp(wx.Frame):
                 prompt_name = dialog.get_prompt_name()
                 if prompt_name:
                     # Ensure prompts directory exists
-                    prompts_dir = os.path.join(self.base_path, "Prompts")
+                    prompts_dir = os.path.join(DATA_PATH, "Prompts")
                     os.makedirs(prompts_dir, exist_ok=True)
                     
                     # Save the prompt as JSON
@@ -4832,6 +6057,86 @@ class ResearchAssistantApp(wx.Frame):
                 self.user_input.SetValue(prompt_content)
         dialog.Destroy()
         
+    def get_current_token_profile(self):
+        """Get the current token profile based on selected mode"""
+        return TOKEN_PROFILES.get(self.token_mode, TOKEN_PROFILES[DEFAULT_TOKEN_MODE])
+    
+    def on_token_mode_change(self, event):
+        """Handle token mode selection change"""
+        try:
+            # Determine which mode was selected
+            if self.token_mode_quick.GetValue():
+                self.token_mode = "Quick"
+            elif self.token_mode_deep.GetValue():
+                self.token_mode = "Deep"
+            else:
+                self.token_mode = "Standard"
+            
+            # Get the token profile for the selected mode
+            token_profile = TOKEN_PROFILES[self.token_mode]
+            
+            # Log the mode change with budget information
+            log_message(f"[TOKEN_MODE] Changed to {self.token_mode} mode: input={token_profile['input_budget']:,} reserve={token_profile['reserve']:,} -> chunk_budget={token_profile['input_budget'] - token_profile['reserve']:,}; output={token_profile['output_budget']:,}")
+            
+            # Update status bar to show current mode
+            self.SetStatusText(f"Token Mode: {self.token_mode} (Input: {token_profile['input_budget']:,}, Output: {token_profile['output_budget']:,})")
+            
+        except Exception as e:
+            log_message(f"Error changing token mode: {str(e)}", True)
+
+    def on_model_change(self, event):
+        """Handle model selection change"""
+        try:
+            # Get the selected model key
+            model_key = None
+            model_name = self.model_choice.GetStringSelection()
+            for key, config in self.config.get("models", {}).items():
+                if config.get("name") == model_name:
+                    model_key = key
+                    break
+            
+            if not model_key:
+                log_message(f"No configuration found for model: {model_name}", True)
+                return
+            
+            log_message(f"Switching to model: {model_name}")
+            
+            # Close current database connections
+            if self.neo4j_manager:
+                try:
+                    self.neo4j_manager.close()
+                except:
+                    pass
+                self.neo4j_manager = None
+            
+            if self.neo4j_server:
+                try:
+                    self.neo4j_server.stop()
+                except:
+                    pass
+                self.neo4j_server = None
+            
+            # Reset database state
+            self.db_initialized = False
+            self.rag_chain = None
+            
+            # Update UI
+            if hasattr(self, 'db_status'):
+                self.db_status.SetLabel("Database: Initializing...")
+            
+            # Initialize new database with the selected model
+            threading.Thread(target=self.initialize_database, daemon=True).start()
+            
+            # Clear chat history for new context
+            self.conversation_history = []
+            if hasattr(self, 'chat_display'):
+                self.chat_display.SetValue("")
+            
+            log_message(f"Successfully switched to model: {model_name}")
+        except Exception as e:
+            log_message(f"Error switching model: {str(e)}", True)
+            log_message(traceback.format_exc(), True)
+    
     def on_open_settings(self, event):
         """Open the settings dialog"""
         try:
@@ -4999,7 +6304,7 @@ class ResearchAssistantApp(wx.Frame):
             # Initialize streaming response container
             self.current_streaming_response = ""
             
-            # Create a system prompt with conversation context (shortened version)
+            # Create a system prompt with conversation context (shortened version) - ALWAYS USE USER'S SYSTEM PROMPT
             system_prompt = self.config.get("system_prompt", "You are a helpful RAG assistant.")
             
             # Process streaming response
@@ -5022,6 +6327,10 @@ class ResearchAssistantApp(wx.Frame):
                 if self.rag_chain:
                     log_message("Using RAG for edited message response")
                     try:
+                        # Get selected document IDs for filtering
+                        selected_doc_ids = get_selected_document_ids(self)
+                        log_message(f"[RAG EDIT] Using document filtering with selected IDs: {selected_doc_ids}")
+                        
                         # For RAG responses, we need to use streaming if available
                         # or explicitly handle the response
                         response = self.rag_chain(message_content)
@@ -5056,8 +6365,8 @@ class ResearchAssistantApp(wx.Frame):
                 for filename, content, _ in selected_docs:
                     doc_context += f"[{filename}]\n{content}\n\n"
             
-            # Build full prompt with document context
-            full_prompt = f"{system_prompt}\n\n{doc_context}User: {message_content}\n\nAssistant: I'll combine information from the documents with my knowledge to give you the most helpful answer."
+            # Build full prompt with document context - ALWAYS USE USER'S SYSTEM PROMPT AND USER PROMPT
+            full_prompt = f"{system_prompt}\n\n{doc_context}USER'S SPECIFIC REQUEST:\n{message_content}\n\nCRITICAL INSTRUCTIONS:\n1. ALWAYS follow the user's specific request exactly as stated above\n2. If the user specified specific documents to use, ONLY use those documents\n3. If the user specified format requirements, follow them exactly\n\nAssistant: I'll combine information from the documents with my knowledge to give you the most helpful answer."
             
             # Try to process with the appropriate model
             try:
@@ -5364,8 +6673,9 @@ class ResearchAssistantApp(wx.Frame):
                 log_message(f"API key environment variable {api_key_env} not set", True)
                 return None
             
-            # Create the appropriate client
-            client_class = LLMClient(api_key, model_id, model_key=model_key)
+            # Create the appropriate client with token profile
+            token_profile = self.get_current_token_profile()
+            client_class = LLMClient(api_key, model_id, model_key=model_key, token_profile=token_profile)
             return client_class
             
         except Exception as e:
@@ -5374,7 +6684,7 @@ class ResearchAssistantApp(wx.Frame):
             return None
             
     def process_message(self, user_message):
-        """Process a user message and generate a response"""
+        """Process a user message and generate a response using UNIVERSAL ADVANCED PIPELINE with long-form writing"""
         try:
             # Get LLM client instance
             llm_client = self.get_llm_client()
@@ -5387,47 +6697,116 @@ class ResearchAssistantApp(wx.Frame):
                 evt = StreamEvent(text=chunk)
                 wx.PostEvent(self, evt)
 
-            # --- PATCH: Always combine vector and graph search results ---
-            if hasattr(self, 'rag_toggle') and self.rag_toggle.GetValue():
-                if self.neo4j_manager:
-                    # 1. Vector search (full query)
-                    vector_results = self.neo4j_manager.query_similar_text(user_message, limit=5, use_graph=False)
-                    # 2. Graph search (top N, not filtered by question)
-                    graph_results = self.neo4j_manager.query_similar_text("", limit=5, use_graph=True)
-                    # 3. Merge and deduplicate
-                    seen = set()
-                    combined_results = []
-                    for doc in vector_results + graph_results:
-                        doc_id = doc.metadata.get("document_id") or doc.metadata.get("chunk_id")
-                        if doc_id and doc_id not in seen:
-                            combined_results.append(doc)
-                            seen.add(doc_id)
-                    # 4. Build context for LLM
-                    context = "\n\n".join([f"[{doc.metadata.get('title', '')}]\n{doc.page_content}" for doc in combined_results])
-                    prompt = f"Use the following context to answer the user's question:\n\n{context}\n\nUser: {user_message}\n\nAssistant:"
-                    # 5. Get LLM answer (streaming if possible)
-                    self.current_streaming_response = ""
-                    response_chunks = []
-                    for chunk in llm_client.generate_streaming(prompt, callback=update_response_callback):
-                        response_chunks.append(chunk)
-                    response = "".join(response_chunks)
+            # UNIVERSAL ADVANCED PIPELINE - ALWAYS INCORPORATE USER'S SYSTEM PROMPT
+            log_message("Starting UNIVERSAL ADVANCED PIPELINE processing with user system prompt integration")
+            
+            # Get user's system prompt - this is CRITICAL and must be used in ALL scenarios
+            user_system_prompt = self.config.get("system_prompt", "You are a helpful RAG assistant.")
+            log_message(f"[RAG] Using user system prompt: {user_system_prompt[:100]}...")
+            
+            # Always use RAG if available, otherwise fallback to direct query
+            if hasattr(self, 'rag_toggle') and self.rag_toggle.GetValue() and self.neo4j_manager:
+                try:
+                    # UNIVERSAL PIPELINE: Advanced long-form writing with outline generation
+                    log_message("Using UNIVERSAL ADVANCED PIPELINE with long-form writing capabilities")
+                    
+                    # Get selected document IDs for filtering
+                    selected_doc_ids = get_selected_document_ids(self)
+                    log_message(f"[RAG] Using document filtering with selected IDs: {selected_doc_ids}")
+                    
+                    # Get best chunks with advanced reranking and document filtering
+                    chunks = get_best_chunks_with_reranking(self.neo4j_manager, user_message, max_chunks=1000, selected_doc_ids=selected_doc_ids)
+                    
+                    if not chunks:
+                        if not selected_doc_ids:
+                            return "No documents are currently selected. Please select one or more documents from the document list before asking questions."
+                        else:
+                            return "I couldn't find any relevant information in the selected documents for your query. Please try a different question or select different documents."
+                    
+                    # UNIVERSAL PIPELINE: Advanced long-form writing with outline generation
+                    log_message("[RAG] Starting advanced long-form writing pipeline")
+                    
+                    # Get document summaries for outline generation (only for selected documents)
+                    summaries = get_all_summaries(self.neo4j_manager, llm_client, selected_doc_ids)
+                    
+                    # Build outline context from summaries and chunks
+                    outline_context_parts = []
+                    log_message(f"[RAG] Building outline context from {len(summaries)} selected document summaries")
+                    for title, summary in summaries.items():
+                        outline_context_parts.append(f"Document: {title}\nSummary: {summary}")
+                        log_message(f"[RAG] Added summary for document: {title}")
+                    
+                    outline_context = "\n\n".join(outline_context_parts)
+                    
+                    # Add chunk content to outline context
+                    token_profile = self.get_current_token_profile()
+                    chunk_context = build_adaptive_context(chunks, user_message, token_profile["input_budget"], reserve=token_profile["reserve"])
+                    full_outline_context = f"{outline_context}\n\nDetailed Information:\n{chunk_context}"
+                    
+                    log_message(f"[RAG] Built outline context from {len(chunks)} reranked chunks")
+                    
+                    # Log the exact context being sent to AI
+                    log_message(f"[CONTEXT_WINDOW] ===== EXACT CONTENT SENT TO AI =====")
+                    log_message(f"[CONTEXT_WINDOW] {full_outline_context}")
+                    log_message(f"[CONTEXT_WINDOW] ===== END CONTENT SENT TO AI =====")
+                    
+                    # UNIVERSAL RAG RESPONSE - NO WORD ANALYSIS, NO CONDITIONAL LOGIC, JUST FOLLOW USER'S REQUEST
+                    log_message("[RAG] Using direct response approach - no word analysis, no conditional logic")
+                    
+                    # Get model for direct response
+                    model = llm_client.get_model()
+                    if not model:
+                        return "Language model is not available. Please check your API configuration."
+                    
+                    # SINGLE UNIFIED PROMPT - NO ANALYSIS, NO DECISIONS, JUST FOLLOW USER'S REQUEST
+                    unified_prompt = f"""
+                    {user_system_prompt}
+                    
+                    USER'S SPECIFIC REQUEST:
+                    {user_message}
+                    
+                    AVAILABLE DOCUMENT INFORMATION:
+                    {full_outline_context}
+                    
+                    CRITICAL INSTRUCTIONS:
+                    1. ALWAYS follow the user's specific request exactly as stated above
+                    2. If the user specified specific documents to use, ONLY use those documents
+                    3. If the user specified format requirements, follow them exactly
+                    4. If the user specified length constraints, follow them exactly
+                    5. If the user said "no conclusions" or "no summaries", do NOT add them
+                    6. If the user said "only 4 parts", write exactly 4 parts
+                    7. Cite relevant sources when appropriate
+                    8. Stay focused on exactly what was asked
+                    9. Do not add anything the user didn't request
+                    10. Do not analyze or interpret what the user wants - just do exactly what they said
+                    
+                    Provide your response exactly as requested:
+                    """
+                    
+                    # Generate response directly - NO ANALYSIS, NO CONDITIONAL LOGIC
+                    response_result = model.invoke(unified_prompt)
+                    if hasattr(response_result, 'content'):
+                        response = response_result.content() if callable(response_result.content) else response_result.content
+                    else:
+                        response = str(response_result)
+                    
                     return response
-                else:
-                    log_message("No RAG chain available, falling back to direct query", True)
-                    # Fallback to direct query
+                    
+                except Exception as e:
+                    log_message(f"Error in UNIVERSAL ADVANCED PIPELINE processing: {str(e)}", True)
+                    # Fallback to direct query - ALWAYS USE USER'S SYSTEM PROMPT AND USER PROMPT
                     self.current_streaming_response = ""
-                    system_prompt = self.config.get("system_prompt", "You are a helpful RAG assistant.")
-                    full_prompt = f"{system_prompt}\n\nUser: {user_message}\n\nAssistant: I'll combine information from the documents with my knowledge to give you the most helpful answer."
+                    full_prompt = f"{user_system_prompt}\n\nUSER'S SPECIFIC REQUEST:\n{user_message}\n\nCRITICAL INSTRUCTIONS:\n1. ALWAYS follow the user's specific request exactly as stated above\n2. If the user specified specific documents to use, ONLY use those documents\n3. If the user specified format requirements, follow them exactly\n\nAssistant: I'll combine information from the documents with my knowledge to give you the most helpful answer."
                     response_chunks = []
                     for chunk in llm_client.generate_streaming(full_prompt, callback=update_response_callback):
                         response_chunks.append(chunk)
                     response = "".join(response_chunks)
                     return response
             else:
-                # Regular prompt-based approach when RAG is not enabled
-                log_message("Processing message with standard context")
+                # UNIVERSAL PIPELINE: Fallback to direct query when RAG is not available
+                log_message("RAG not available, using UNIVERSAL PIPELINE fallback")
                 
-                # Get selected documents
+                # Get selected documents for fallback
                 selected_docs = []
                 for child in self.doc_panel.GetChildren():
                     for grandchild in child.GetChildren():
@@ -5450,9 +6829,8 @@ class ResearchAssistantApp(wx.Frame):
                     for filename, content, _ in selected_docs:
                         doc_context += f"[{filename}]\n{content}\n\n"
                 
-                # Build full prompt
-                system_prompt = self.config.get("system_prompt", "You are a helpful AI RAG assistant. Your goal is to help users with document analysis, question answering, and knowledge extraction using the provided documents and instructions.")
-                full_prompt = f"{system_prompt}\n\n{doc_context}User: {user_message}\n\nAssistant: I'll combine information from the documents with my knowledge to give you the most helpful answer."
+                # Build full prompt - ALWAYS USE USER'S SYSTEM PROMPT AND USER PROMPT
+                full_prompt = f"{user_system_prompt}\n\n{doc_context}USER'S SPECIFIC REQUEST:\n{user_message}\n\nCRITICAL INSTRUCTIONS:\n1. ALWAYS follow the user's specific request exactly as stated above\n2. If the user specified specific documents to use, ONLY use those documents\n3. If the user specified format requirements, follow them exactly\n\nAssistant: I'll combine information from the documents with my knowledge to give you the most helpful answer."
                 
                 # Initialize streaming response
                 self.current_streaming_response = ""
@@ -5504,13 +6882,40 @@ class ResearchAssistantApp(wx.Frame):
             self.SetStatusText(f"Error: {str(e)}")
 
     def on_show_database_documents(self, event):
-        """Show documents in the database"""
+        """Show documents in the database with scrollbar and document counter"""
         try:
             if not self.db_initialized or not self.neo4j_manager:
                 wx.MessageBox("Database not initialized", "Error", wx.OK | wx.ICON_ERROR)
                 return
             
-            # Get documents from vector database
+            # Create a custom dialog with scrollbar
+            dialog = wx.Dialog(self, title="Database Documents", size=(600, 500))
+            dialog.SetMinSize((500, 400))
+            
+            # Main sizer
+            main_sizer = wx.BoxSizer(wx.VERTICAL)
+            
+            # Header with database info
+            header_text = wx.StaticText(dialog, label=f"Database: {self.current_pair_name}")
+            header_font = header_text.GetFont()
+            header_font.SetWeight(wx.FONTWEIGHT_BOLD)
+            header_text.SetFont(header_font)
+            main_sizer.Add(header_text, 0, wx.ALL, 10)
+            
+            # Create scrolled window for content
+            scrolled = wx.ScrolledWindow(dialog, style=wx.VSCROLL | wx.HSCROLL)
+            scrolled.SetScrollRate(20, 20)
+            
+            # Content sizer
+            content_sizer = wx.BoxSizer(wx.VERTICAL)
+            
+            # Vector Database Section
+            vector_section = wx.StaticText(scrolled, label="Vector Database Documents:")
+            vector_font = vector_section.GetFont()
+            vector_font.SetWeight(wx.FONTWEIGHT_BOLD)
+            vector_section.SetFont(vector_font)
+            content_sizer.Add(vector_section, 0, wx.ALL, 5)
+            
             vector_docs = []
             try:
                 if hasattr(self.neo4j_manager, 'vector_store') and self.neo4j_manager.vector_store:
@@ -5518,7 +6923,19 @@ class ResearchAssistantApp(wx.Frame):
             except Exception as e:
                 vector_docs = [f"Error accessing vector store: {str(e)}"]
             
-            # Get documents from Neo4j for the current db_name
+            for doc in vector_docs:
+                doc_text = wx.StaticText(scrolled, label=f"• {doc}")
+                content_sizer.Add(doc_text, 0, wx.LEFT | wx.RIGHT, 20)
+            
+            content_sizer.AddSpacer(10)
+            
+            # Neo4j Database Section with counter
+            neo4j_section = wx.StaticText(scrolled, label="Neo4j Graph Database Documents:")
+            neo4j_font = neo4j_section.GetFont()
+            neo4j_font.SetWeight(wx.FONTWEIGHT_BOLD)
+            neo4j_section.SetFont(neo4j_font)
+            content_sizer.Add(neo4j_section, 0, wx.ALL, 5)
+            
             neo4j_docs = []
             try:
                 neo4j_doc_tuples = self.neo4j_manager.get_document_list(self.db_name)
@@ -5531,20 +6948,38 @@ class ResearchAssistantApp(wx.Frame):
             except Exception as e:
                 neo4j_docs = [f"Error accessing Neo4j: {str(e)}"]
             
-            # Create message
-            message = f"Database: {self.current_pair_name}\n\n"
-            message += "Vector Database Documents:\n"
-            message += "- " + "\n- ".join(vector_docs) + "\n\n"
-            message += "Neo4j Graph Database Documents:\n"
-            if neo4j_docs:
-                message += "- " + "\n- ".join(neo4j_docs)
-            else:
-                message += "- No documents found"
+            # Document counter for Neo4j only
+            counter_text = wx.StaticText(scrolled, label=f"Total Neo4j Documents: {len(neo4j_docs)}")
+            counter_font = counter_text.GetFont()
+            counter_font.SetPointSize(10)
+            counter_text.SetFont(counter_font)
+            content_sizer.Add(counter_text, 0, wx.LEFT | wx.RIGHT, 20)
+            content_sizer.AddSpacer(5)
             
-            # Show in a dialog
-            with wx.TextEntryDialog(self, message, "Database Documents", 
-                                  style=wx.TE_MULTILINE | wx.TE_READONLY) as dlg:
-                dlg.ShowModal()
+            if neo4j_docs:
+                for doc in neo4j_docs:
+                    doc_text = wx.StaticText(scrolled, label=f"• {doc}")
+                    content_sizer.Add(doc_text, 0, wx.LEFT | wx.RIGHT, 20)
+            else:
+                no_docs_text = wx.StaticText(scrolled, label="• No documents found")
+                content_sizer.Add(no_docs_text, 0, wx.LEFT | wx.RIGHT, 20)
+            
+            # Set the content sizer for the scrolled window
+            scrolled.SetSizer(content_sizer)
+            
+            # Add scrolled window to main sizer
+            main_sizer.Add(scrolled, 1, wx.EXPAND | wx.ALL, 10)
+            
+            # Close button
+            close_btn = wx.Button(dialog, wx.ID_CLOSE, "Close")
+            main_sizer.Add(close_btn, 0, wx.ALIGN_CENTER | wx.ALL, 10)
+            
+            # Set the main sizer
+            dialog.SetSizer(main_sizer)
+            
+            # Show the dialog
+            dialog.ShowModal()
+            dialog.Destroy()
                 
         except Exception as e:
             log_message(f"Error showing database documents: {str(e)}", True)
@@ -5835,7 +7270,7 @@ def create_default_config():
         }
 
 def create_rag_chain(neo4j_manager, llm_client):
-    """Create a combined RAG chain using both vector store and knowledge graph"""
+    """Create unified RAG chain with token-aware retrieval and adaptive context building"""
     try:
         # Check if the requirements are met
         if not LANGCHAIN_AVAILABLE:
@@ -5864,9 +7299,14 @@ def create_rag_chain(neo4j_manager, llm_client):
         system_prompt = config.get("system_prompt", 
             "You are a helpful AI RAG assistant. Your goal is to help users with document analysis, question answering, and knowledge extraction using the provided documents and instructions.")
         
-        # Create prompt template with base prompt plus RAG-specific additions
+        # Create prompt template with user's system prompt plus RAG-specific additions
         prompt = ChatPromptTemplate.from_template(f"""
         {system_prompt}
+        
+        USER'S SPECIFIC REQUEST:
+        {{query}}
+        
+        RAG-SPECIFIC INSTRUCTIONS:
         Below are some relevant passages from documents that might help answer the user's question.
         The documents are connected in a knowledge graph, which provides additional context about the relationships.
         
@@ -5876,173 +7316,150 @@ def create_rag_chain(neo4j_manager, llm_client):
         Knowledge graph relationships:
         {{graph_info}}
         
-        User's question: {{query}}
-        
-        Please provide a comprehensive and accurate response based on the context provided.
-        Combine the information from the database with your own knowledge to give the most helpful answer.
-        Use your general knowledge to add context, explanations, or examples when relevant, but prioritize the information from the provided documents.
-        Cite specific parts of the documents when appropriate by mentioning document titles.
-        Leverage the connections between documents and entities to provide a more holistic view.
-        If the information isn't in the context, you can still try to answer based on your knowledge but make it clear what comes from the documents and what comes from your general knowledge.
+        CRITICAL INSTRUCTIONS:
+        1. ALWAYS follow the user's specific request exactly as stated above
+        2. Follow the user's system prompt rules above for knowledge usage (whether to use external knowledge or only document information).
+        3. If the user specified specific documents to use, ONLY use those documents
+        4. If the user specified format requirements, follow them exactly
+        5. Cite specific parts of the documents when appropriate by mentioning document titles.
+        6. Leverage the connections between documents and entities to provide a more holistic view.
         """)
         
-        # Define the combined RAG chain
-        def combined_rag_chain(query):
+        # Define the unified RAG chain
+        def unified_rag_chain(query):
             # Check connection
             if not neo4j_manager or not hasattr(neo4j_manager, 'connected') or not neo4j_manager.connected:
                 return "Database connection is not available. Please try again later."
-                
-            # Get similar documents using vector search first
-            vector_docs = []
+            
             try:
-                vector_docs = neo4j_manager.query_similar_text(query, limit=5, use_graph=False)
-                log_message(f"Found {len(vector_docs)} similar documents using vector search")
-            except Exception as e:
-                log_message(f"Error in vector search: {str(e)}", True)
-            
-            # Get related documents using graph-based search
-            graph_docs = []
-            try:
-                graph_docs = neo4j_manager.query_similar_text(query, limit=5, use_graph=True)
-                log_message(f"Found {len(graph_docs)} similar documents using graph search")
-            except Exception as e:
-                log_message(f"Error in graph search: {str(e)}", True)
-                # Continue with just vector results if graph search fails
-            
-            # Combine and deduplicate documents based on document_id
-            unique_docs = {}
-            for doc in vector_docs + graph_docs:
-                doc_id = doc.metadata.get("document_id", "unknown")
-                if doc_id not in unique_docs:
-                    unique_docs[doc_id] = doc
-                # If we already have this document but the current one has higher priority, replace it
-                elif doc.metadata.get("priority_value", 0) > unique_docs[doc_id].metadata.get("priority_value", 0):
-                    unique_docs[doc_id] = doc
-            
-            # Get the final list of documents
-            relevant_docs = list(unique_docs.values())
-            
-            # Sort final list by priority value
-            relevant_docs = sorted(relevant_docs, 
-                                key=lambda doc: doc.metadata.get("priority_value", 2),
-                                reverse=True)
-            
-            # Log information about the retrieved documents
-            log_message(f"Retrieved {len(relevant_docs)} total unique documents:")
-            for doc in relevant_docs:
-                doc_id = doc.metadata.get("document_id", "unknown")
-                title = doc.metadata.get("title", "Untitled")
-                priority = doc.metadata.get("priority", "Medium")
-                log_message(f"  - Document '{title}' (ID: {doc_id}, Priority: {priority})")
-            
-            # If no documents were found, return a simple response
-            if not relevant_docs:
-                return "I couldn't find any relevant information in the database for your query. Please try a different question or add more documents to the database."
+                # Always use token-aware retrieval with reranking
+                log_message("Starting unified RAG processing with token-aware retrieval")
                 
-            # Format context string from documents
-            context_parts = []
-            doc_ids = []
-            for i, doc in enumerate(relevant_docs):
-                title = doc.metadata.get("title", f"Document {i+1}")
-                doc_id = doc.metadata.get("document_id", "unknown")
-                doc_ids.append(doc_id)
-                context_parts.append(f"[{title}]: {doc.page_content}")
-            
-            context = "\n\n".join(context_parts)
-            
-            # Get document relationships from the graph
-            graph_info_parts = []
-            with neo4j_manager.driver.session() as session:
-                # Look for direct document relationships
-                for doc_id in doc_ids:
-                    result = session.run("""
-                    MATCH (d:Document {document_id: $doc_id})-[r]-(other)
-                    WHERE other:Document
-                    RETURN d.title AS title, type(r) AS relation, other.title AS other_title
-                    LIMIT 5
-                    """, doc_id=doc_id)
-                    
-                    for record in result:
-                        graph_info_parts.append(
-                            f"Document '{record['title']}' {record['relation']} '{record['other_title']}'"
-                        )
-                
-                # Look for entities in the documents and their relationships
-                for doc_id in doc_ids:
-                    result = session.run("""
-                    MATCH (d:Document {document_id: $doc_id})-[:CONTAINS]->(e)
-                    RETURN d.title AS doc_title, labels(e)[0] AS entity_type, e.id AS entity_id, e.name AS entity_name
-                    LIMIT 10
-                    """, doc_id=doc_id)
-                    
-                    for record in result:
-                        entity_name = record['entity_name'] if record['entity_name'] else record['entity_id']
-                        graph_info_parts.append(
-                            f"Document '{record['doc_title']}' contains {record['entity_type']} '{entity_name}'"
-                        )
-                    
-                    # Find relationships between entities
-                    result = session.run("""
-                    MATCH (d:Document {document_id: $doc_id})-[:CONTAINS]->(e1)-[r]->(e2)<-[:CONTAINS]-(d)
-                    RETURN labels(e1)[0] AS type1, e1.name AS name1, e1.id AS id1, 
-                           type(r) AS relation,
-                           labels(e2)[0] AS type2, e2.name AS name2, e2.id AS id2
-                    LIMIT 10
-                    """, doc_id=doc_id)
-                    
-                    for record in result:
-                        name1 = record['name1'] if record['name1'] else record['id1']
-                        name2 = record['name2'] if record['name2'] else record['id2']
-                        graph_info_parts.append(
-                            f"{record['type1']} '{name1}' {record['relation']} {record['type2']} '{name2}'"
-                        )
-            
-            # If no relationships found, extract key terms
-            if not graph_info_parts:
-                # Extract key terms from documents
+                # Get selected document IDs for filtering
                 try:
-                    import re
-                    from collections import Counter
-                    
-                    # Get all document content
-                    all_content = " ".join([doc.page_content for doc in relevant_docs])
-                    
-                    # Remove stop words and extract key terms
-                    stop_words = {'the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for', 'with', 'by', 'about', 'of'}
-                    words = re.findall(r'\b\w+\b', all_content.lower())
-                    key_terms = [w for w in words if w not in stop_words and len(w) > 3]
-                    
-                    # Get most common terms
-                    term_counts = Counter(key_terms)
-                    top_terms = term_counts.most_common(5)
-                    
-                    for term, count in top_terms:
-                        graph_info_parts.append(f"Key term '{term}' appears {count} times in the documents")
-                except Exception as e:
-                    log_message(f"Error extracting key terms: {str(e)}", True)
-            
-            graph_info = "\n".join(graph_info_parts) if graph_info_parts else "No explicit relationships found between documents."
-            
-            # Execute prompt with LLM
-            model = llm_client.get_model()
-            if model:
-                formatted_prompt = prompt.format(context=context, graph_info=graph_info, query=query)
-                response = model.invoke(formatted_prompt)
-                
-                # Convert AIMessage to string if needed
-                if hasattr(response, 'content'):
-                    if callable(getattr(response, 'content', None)):
-                        return response.content()
+                    app = wx.GetApp()
+                    if app:
+                        selected_doc_ids = get_selected_document_ids(app)
                     else:
-                        return response.content
-                return response
-            else:
-                return "Language model is not available. Please check your API configuration."
+                        selected_doc_ids = set()
+                except:
+                    selected_doc_ids = set()
                 
-        log_message("Combined RAG chain initialized successfully")
-        return combined_rag_chain
+                log_message(f"[RAG CHAIN] Using document filtering with selected IDs: {selected_doc_ids}")
+                
+                # Get best chunks with reranking and document filtering
+                chunks = get_best_chunks_with_reranking(neo4j_manager, query, max_chunks=1000, selected_doc_ids=selected_doc_ids)
+                
+                if not chunks:
+                    if not selected_doc_ids:
+                        return "No documents are currently selected. Please select one or more documents from the document list before asking questions."
+                    else:
+                        return "I couldn't find any relevant information in the selected documents for your query. Please try a different question or select different documents."
+                
+                # Build adaptive context based on token limits
+                token_profile = self.get_current_token_profile()
+                log_message(f"[CONTEXT] Mode={self.token_mode} input={token_profile['input_budget']:,} reserve={token_profile['reserve']:,} -> chunk_budget={token_profile['input_budget'] - token_profile['reserve']:,}; output={token_profile['output_budget']:,}")
+                context = build_adaptive_context(chunks, query, token_profile["input_budget"], reserve=token_profile["reserve"])
+                
+                # Get document relationships from the graph (only for selected documents)
+                graph_info_parts = []
+                doc_ids = [doc.metadata.get("document_id", "unknown") for doc in chunks]
+                
+                with neo4j_manager.driver.session() as session:
+                    # Look for direct document relationships
+                    for doc_id in doc_ids:
+                        result = session.run("""
+                        MATCH (d:Document {document_id: $doc_id})-[r]-(other)
+                        WHERE other:Document
+                        RETURN d.title AS title, type(r) AS relation, other.title AS other_title
+                        LIMIT 5
+                        """, doc_id=doc_id)
+                        
+                        for record in result:
+                            graph_info_parts.append(
+                                f"Document '{record['title']}' {record['relation']} '{record['other_title']}'"
+                            )
+                    
+                    # Look for entities in the documents and their relationships
+                    for doc_id in doc_ids:
+                        result = session.run("""
+                        MATCH (d:Document {document_id: $doc_id})-[:CONTAINS]->(e)
+                        RETURN d.title AS doc_title, labels(e)[0] AS entity_type, e.id AS entity_id, e.name AS entity_name
+                        LIMIT 10
+                        """, doc_id=doc_id)
+                        
+                        for record in result:
+                            entity_name = record['entity_name'] if record['entity_name'] else record['entity_id']
+                            graph_info_parts.append(
+                                f"Document '{record['doc_title']}' contains {record['entity_type']} '{entity_name}'"
+                            )
+                        
+                        # Find relationships between entities
+                        result = session.run("""
+                        MATCH (d:Document {document_id: $doc_id})-[:CONTAINS]->(e1)-[r]->(e2)<-[:CONTAINS]-(d)
+                        RETURN labels(e1)[0] AS type1, e1.name AS name1, e1.id AS id1, 
+                               type(r) AS relation,
+                               labels(e2)[0] AS type2, e2.name AS name2, e2.id AS id2
+                        LIMIT 10
+                        """, doc_id=doc_id)
+                        
+                        for record in result:
+                            name1 = record['name1'] if record['name1'] else record['id1']
+                            name2 = record['name2'] if record['name2'] else record['id2']
+                            graph_info_parts.append(
+                                f"{record['type1']} '{name1}' {record['relation']} {record['type2']} '{name2}'"
+                            )
+                
+                # If no relationships found, extract key terms
+                if not graph_info_parts:
+                    try:
+                        import re
+                        from collections import Counter
+                        
+                        # Get all document content
+                        all_content = " ".join([doc.page_content for doc in chunks])
+                        
+                        # Remove stop words and extract key terms
+                        stop_words = {'the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for', 'with', 'by', 'about', 'of'}
+                        words = re.findall(r'\b\w+\b', all_content.lower())
+                        key_terms = [w for w in words if w not in stop_words and len(w) > 3]
+                        
+                        # Get most common terms
+                        term_counts = Counter(key_terms)
+                        top_terms = term_counts.most_common(5)
+                        
+                        for term, count in top_terms:
+                            graph_info_parts.append(f"Key term '{term}' appears {count} times in the documents")
+                    except Exception as e:
+                        log_message(f"Error extracting key terms: {str(e)}", True)
+                
+                graph_info = "\n".join(graph_info_parts) if graph_info_parts else "No explicit relationships found between documents."
+                
+                # Execute prompt with LLM
+                model = llm_client.get_model()
+                if model:
+                    formatted_prompt = prompt.format(context=context, graph_info=graph_info, query=query)
+                    response = model.invoke(formatted_prompt)
+                    
+                    # Convert AIMessage to string if needed
+                    if hasattr(response, 'content'):
+                        if callable(getattr(response, 'content', None)):
+                            return response.content()
+                        else:
+                            return response.content
+                    return response
+                else:
+                    return "Language model is not available. Please check your API configuration."
+                    
+            except Exception as e:
+                error_msg = f"Error in unified RAG chain: {str(e)}"
+                log_message(error_msg, True)
+                return f"Error: {error_msg}"
+                
+        log_message("Unified RAG chain initialized successfully")
+        return unified_rag_chain
     except Exception as e:
-        log_message(f"Error creating combined RAG chain: {str(e)}", True)
+        log_message(f"Error creating unified RAG chain: {str(e)}", True)
         log_message(traceback.format_exc(), True)
         return None
 
@@ -6050,10 +7467,11 @@ def create_rag_chain(neo4j_manager, llm_client):
 class LLMClient:
     """Unified interface for different LLM providers"""
     
-    def __init__(self, api_key, model_id, model_key=None):
+    def __init__(self, api_key, model_id, model_key=None, token_profile=None):
         self.api_key = api_key
         self.model_id = model_id
         self.model_key = model_key or "azure"  # Default to Azure OpenAI
+        self.token_profile = token_profile or TOKEN_PROFILES[DEFAULT_TOKEN_MODE]
         self.client = None
         self.api_version = "2024-07-18"  # Default Azure OpenAI API version
         
@@ -6071,13 +7489,14 @@ class LLMClient:
     def _initialize_client(self):
         """Initialize the appropriate client based on the model key"""
         try:
+            # Get model configuration
+            model_config = self.config.get("models", {}).get(self.model_key)
+            if not model_config:
+                log_message(f"{self.model_key} model configuration not found", True)
+                return None
+
             if self.model_key == "azure":
                 from openai import AzureOpenAI
-                # Get model configuration
-                model_config = self.config.get("models", {}).get("azure")
-                if not model_config:
-                    log_message("Azure OpenAI model configuration not found", True)
-                    return None
                 
                 # Get Azure OpenAI configuration from environment
                 api_base = os.environ.get(model_config.get("api_base_env", "AZURE_OPENAI_ENDPOINT"), "")
@@ -6095,11 +7514,22 @@ class LLMClient:
                     azure_endpoint=api_base
                 )
                 log_message(f"Initialized Azure OpenAI client with deployment {self.deployment_name} and API version {self.api_version}")
+            
+            elif self.model_key == "openai":
+                from openai import OpenAI
+                
+                self.client = OpenAI(
+                    api_key=self.api_key
+                )
+                self.model_name = model_config.get("model_name", "gpt-4o-mini")
+                log_message(f"Initialized OpenAI client with model {self.model_name}")
+            
             else:
                 log_message(f"Unsupported model provider: {self.model_key}", True)
                 self.client = None
         except Exception as e:
             log_message(f"Error initializing LLM client: {str(e)}", True)
+            log_message(traceback.format_exc(), True)
             self.client = None
             
     def get_model(self):
@@ -6117,7 +7547,8 @@ class LLMClient:
                         azure_endpoint=os.environ.get("AZURE_OPENAI_ENDPOINT", ""),
                         azure_deployment=self.deployment_name,
                         api_version=self.api_version,
-                        temperature=0.7
+                        temperature=0.7,
+                        max_tokens=self.token_profile["output_budget"]
                     )
                 except ImportError:
                     log_message("langchain_openai not installed. Installing required package...", True)
@@ -6128,7 +7559,27 @@ class LLMClient:
                         azure_endpoint=os.environ.get("AZURE_OPENAI_ENDPOINT", ""),
                         azure_deployment=self.deployment_name,
                         api_version=self.api_version,
-                        temperature=0.7
+                        temperature=0.7,
+                        max_tokens=self.token_profile["output_budget"]
+                    )
+            elif self.model_key == "openai":
+                try:
+                    from langchain_openai import ChatOpenAI
+                    return ChatOpenAI(
+                        api_key=self.api_key,
+                        model=self.model_name,
+                        temperature=0.7,
+                        max_tokens=self.token_profile["output_budget"]
+                    )
+                except ImportError:
+                    log_message("langchain_openai not installed. Installing required package...", True)
+                    subprocess.check_call([sys.executable, "-m", "pip", "install", "langchain_openai"])
+                    from langchain_openai import ChatOpenAI
+                    return ChatOpenAI(
+                        api_key=self.api_key,
+                        model=self.model_name,
+                        temperature=0.7,
+                        max_tokens=self.token_profile["output_budget"]
                     )
             elif self.model_key == "anthropic":
                 try:
@@ -6136,7 +7587,8 @@ class LLMClient:
                     return ChatAnthropic(
                         model=self.model_id,
                         anthropic_api_key=self.api_key,
-                        temperature=0.7
+                        temperature=0.7,
+                        max_tokens=self.token_profile["output_budget"]
                     )
                 except ImportError:
                     log_message("langchain_anthropic not installed. Installing required package...", True)
@@ -6145,7 +7597,8 @@ class LLMClient:
                     return ChatAnthropic(
                         model=self.model_id,
                         anthropic_api_key=self.api_key,
-                        temperature=0.7
+                        temperature=0.7,
+                        max_tokens=self.token_profile["output_budget"]
                     )
             elif self.model_key == "gemini":
                 try:
@@ -6184,7 +7637,8 @@ class LLMClient:
                     return ChatGoogleGenerativeAI(
                         model=self.model_id,
                         google_api_key=self.api_key,
-                        temperature=0.7
+                        temperature=0.7,
+                        max_output_tokens=self.token_profile["output_budget"]
                     )
                 except ImportError as e:
                     log_message(f"Error importing langchain_google_genai: {str(e)}", True)
@@ -6199,7 +7653,8 @@ class LLMClient:
                         return ChatGoogleGenerativeAI(
                             model=self.model_id,
                             google_api_key=self.api_key,
-                            temperature=0.7
+                            temperature=0.7,
+                            max_output_tokens=self.token_profile["output_budget"]
                         )
                     except Exception as e2:
                         log_message(f"Failed to install and import langchain_google_genai: {str(e2)}", True)
@@ -6213,6 +7668,7 @@ class LLMClient:
             log_message(f"Error creating langchain model: {str(e)}", True)
             return None
             
+    @retry_with_backoff(max_retries=3, base_delay=1, max_delay=30, backoff_factor=2, jitter=True)
     def generate_streaming(self, prompt, callback=None):
         """Generate streaming response from the LLM"""
         try:
@@ -6220,13 +7676,18 @@ class LLMClient:
                 raise ValueError("LLM client not initialized")
                 
             # Handle different client types
-            if self.model_key == "azure":
-                # Azure OpenAI streaming
+            if self.model_key in ["azure", "openai"]:
+                # Azure OpenAI or OpenAI streaming
+                if self.model_key == "azure":
+                    model = self.deployment_name
+                else:
+                    model = self.model_name
+                
                 response = self.client.chat.completions.create(
-                    model=self.deployment_name,
+                    model=model,
                     messages=[{"role": "user", "content": prompt}],
                     stream=True,
-                    max_tokens=4000
+                    max_tokens=self.token_profile["output_budget"]
                 )
                 
                 # Process the streaming response
@@ -6242,7 +7703,7 @@ class LLMClient:
                 try:
                     response = self.client.messages.create(
                         model=self.model_id,
-                        max_tokens=4000,
+                        max_tokens=self.token_profile["output_budget"],
                         messages=[{"role": "user", "content": prompt}],
                         stream=True
                     )
@@ -6260,7 +7721,7 @@ class LLMClient:
                     response = self.client.completions.create(
                         prompt=f"\n\nHuman: {prompt}\n\nAssistant:",
                         model=self.model_id,
-                        max_tokens_to_sample=4000,
+                        max_tokens_to_sample=self.token_profile["output_budget"],
                         stream=True
                     )
                     for completion in response:
@@ -6313,7 +7774,7 @@ class LLMClient:
                         "temperature": 0.7,
                         "top_p": 0.95,
                         "top_k": 40,
-                        "max_output_tokens": 4000,
+                        "max_output_tokens": self.token_profile["output_budget"],
                     }
                     
                     # Generate content with streaming

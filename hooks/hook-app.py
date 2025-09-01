@@ -37,9 +37,9 @@ if getattr(sys, 'frozen', False):
         for path in app_paths:
             logger.info(f"Checking path: {path}")
             if os.path.exists(path) and (
-                os.path.exists(os.path.join(path, 'Neo4jDB')) or 
                 os.path.exists(os.path.join(path, 'config.json')) or
-                os.path.exists(os.path.join(path, 'Documents'))
+                os.path.exists(os.path.join(path, 'jre')) or
+                os.path.exists(os.path.join(path, '.env'))
             ):
                 APP_PATH = path
                 logger.info(f"Using path: {APP_PATH}")
@@ -51,8 +51,8 @@ if getattr(sys, 'frozen', False):
             logger.info(f"Using fallback path: {APP_PATH}")
             
         # Create core directories if they don't exist 
-        os.makedirs(os.path.join(APP_PATH, "Documents"), exist_ok=True)
-        os.makedirs(os.path.join(APP_PATH, "Neo4jDB"), exist_ok=True)
+        # Note: Documents and Neo4jDB will be created in stable data paths by main.py
+        # Only create app-specific directories here
         os.makedirs(os.path.join(APP_PATH, "Prompts"), exist_ok=True)
         os.makedirs(os.path.join(APP_PATH, "jre"), exist_ok=True)
         
